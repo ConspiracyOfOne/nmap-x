@@ -35,6 +35,38 @@
 
           assert('Public API NMAP_ANALYZER is exposed', !!api && typeof api.parseNmapXml === 'function' && typeof api.getData === 'function');
 
+          // Exercise real picker and drop events, counting reads before parsing starts.
+          const validFile = new win.File(['<nmaprun/>'], 'scan.XML');
+          const wrongType = new win.File(['<nmaprun/>'], 'scan.txt');
+          const megabyte = new win.Blob([new Uint8Array(1024 * 1024)]);
+          const oversized = new win.File([...Array(50).fill(megabyte), 'x'], 'large.xml');
+          const originalRead = win.FileReader.prototype.readAsText;
+          const reads = [];
+          try {
+            win.FileReader.prototype.readAsText = file => reads.push(file.name);
+            for (const target of [doc.getElementById('fileEmptyState'), doc.getElementById('dockFileInput'), doc.getElementById('dropZone'), doc.body]) {
+              const picker = target instanceof win.HTMLInputElement;
+              reads.length = 0;
+              let resetAfterEach = true;
+              for (const file of [wrongType, oversized, validFile, validFile]) {
+                const transfer = new win.DataTransfer();
+                transfer.items.add(file);
+                if (picker) {
+                  target.files = transfer.files;
+                  target.dispatchEvent(new win.Event('change', { bubbles: true }));
+                  resetAfterEach = resetAfterEach && target.value === '';
+                } else {
+                  target.dispatchEvent(new win.DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+                }
+              }
+              const label = target.id || 'page';
+              assert(label + ' rejects invalid uploads and reads each valid selection once', reads.join(',') === 'scan.XML,scan.XML', reads.join(','));
+              if (picker) assert(label + ' clears the selection for same-file retries', resetAfterEach);
+            }
+          } finally {
+            win.FileReader.prototype.readAsText = originalRead;
+          }
+
           // 1. Test CSS variable --support-error is defined
           const supportError = win.getComputedStyle(doc.documentElement).getPropertyValue('--support-error').trim();
           assert('CSS --support-error is defined for destructive buttons', supportError === '#da1e28', `got "${supportError}"`);
@@ -61,6 +93,34 @@
           const openTelnet = { port: '23', proto: 'tcp', portKey: '23/tcp', state: 'open', svc: 'telnet', product: 'Linux telnetd', version: '' };
           const openRisk = api.evaluatePortRisk(openTelnet);
           assert('evaluatePortRisk flags open port 23 as critical', openRisk.severity === 'critical' && openRisk.csvRisk === 'critical');
+
+          const tlsResult = (output, elems = []) => ({id:'ssl-heartbleed', output, elems});
+          const scriptRisk = script => api.evaluatePortRisk({port:'443', proto:'tcp', state:'open', scripts:[script]});
+          assert('Negative and inconclusive NSE results preserve the baseline severity',
+            [tlsResult('Test failed to complete'), tlsResult('State: NOT VULNERABLE'),
+             tlsResult('VULNERABLE:', [{key:'state', value:'NOT VULNERABLE'}]), tlsResult('')]
+            .every(result => scriptRisk(result).csvRisk === 'low'));
+          assert('An explicit positive NSE state or anonymous FTP login confirms the finding',
+            [tlsResult('State: VULNERABLE'), tlsResult('', [{key:'state', value:'VULNERABLE'}]),
+             {id:'ftp-anon', output:'Anonymous FTP login allowed (FTP code 230)'}]
+            .every(result => scriptRisk(result).hasCriticalScript) &&
+            !scriptRisk({id:'ftp-anon', output:'Anonymous FTP login denied'}).hasCriticalScript);
+
+          const riskHost = (ip, ports) => '<host><address addrtype="ipv4" addr="' + ip + '"/><ports>' + ports + '</ports></host>';
+          const riskPort = (num, output) => '<port protocol="tcp" portid="' + num + '"><state state="open"/><script id="ssl-heartbleed" output="' + output + '"/></port>';
+          api.parseNmapXml('<nmaprun>' +
+            riskHost('192.0.2.1', riskPort(443, 'State: VULNERABLE') + riskPort(8443, 'Error')) +
+            riskHost('192.0.2.1', riskPort(8443, 'VULNERABLE:')) +
+            riskHost('192.0.2.2', riskPort(443, 'State: NOT VULNERABLE') + riskPort(8443, 'Error')) + '</nmaprun>', 'nse.xml');
+          await wait(250);
+          const findings = api.aggregateDatasetRisks(api.getData()).vulnPorts;
+          assert('NSE summaries count only positive hosts, including a later positive on an unmapped port',
+            ['443/tcp','8443/tcp'].every(key => findings.some(f => f.portKey === key && f.source === 'script' && f.sev === 'critical' && f.hosts === 1)) &&
+            findings.some(f => f.portKey === '443/tcp' && f.source === 'port' && f.sev === 'low' && f.hosts === 2));
+          const scriptRow = Array.from(doc.querySelectorAll('#vulnList .list-item')).find(el => el.textContent.includes('8443'));
+          if(scriptRow) scriptRow.click();
+          assert('Script-only dashboard finding filters to the host with positive evidence',
+            !!scriptRow && api.getVisibleIps().join() === '192.0.2.1');
 
           // 5. Test loading built-in example scan
           doc.getElementById('dockLoadExample').click();
@@ -176,6 +236,44 @@
           // Clear search
           doc.getElementById('clearSearch').click();
           await wait(100);
+
+          // Count an open service once per host and verify its inventory filter.
+          const serviceChartXml = `<nmaprun>
+            <host><address addr="192.0.2.1" addrtype="ipv4"/><ports>
+              <port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port>
+              <port protocol="tcp" portid="8080"><state state="open"/><service name="http"/></port>
+            </ports></host>
+            <host><address addr="192.0.2.2" addrtype="ipv4"/><ports>
+              <port protocol="tcp" portid="80"><state state="closed"/><service name="http"/></port>
+              <port protocol="tcp" portid="22"><state state="open"/><service name="ssh"/></port>
+              <port protocol="tcp" portid="25"><state state="filtered"/><service name="smtp"/></port>
+            </ports></host>
+            <host><address addr="192.0.2.3" addrtype="ipv4"/><ports>
+              <port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port>
+            </ports></host></nmaprun>`;
+          const originalChart = win.Chart;
+          let serviceChart;
+          win.Chart = class {
+            constructor(ctx, config) { serviceChart = config; }
+            destroy() {}
+          };
+          try {
+            api.parseNmapXml(serviceChartXml, 'services.xml');
+            await wait(250);
+            doc.getElementById('chartTabServices').click();
+            const {labels, datasets} = serviceChart.data;
+            assert('Service bars rank distinct hosts with open services and omit filtered-only services',
+              labels.join(',') === 'http,ssh' && datasets[0].data.join(',') === '2,1');
+            assert('Service occurrence count still includes repeated and closed ports', api.getData().services.http.count === 4);
+            serviceChart.options.onClick(null, [{index: labels.indexOf('http')}]);
+            assert('Service bar selects exactly the hosts with that service open',
+              api.getVisibleIps().join(',') === '192.0.2.1,192.0.2.3');
+            serviceChart.options.onClick(null, [{index: labels.indexOf('http')}]);
+          } finally {
+            win.Chart = originalChart;
+            api.parseNmapXml(mergedXml, 'merged.xml');
+            await wait(250);
+          }
 
           // 13. Test Expand Ports from collapsed state builds host bodies and expands port detail rows
           doc.getElementById('togglePortsBtn').click();

@@ -1088,7 +1088,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       {port:25,  proto:'tcp', severity:'medium',   label:'SMTP',         note:'Email relay / open-relay exposure'},
       {port:135, proto:'tcp', severity:'high',     label:'MS-RPC',       note:'Remote code execution surface'},
       {port:139, proto:'tcp', severity:'high',     label:'NetBIOS',      note:'Information disclosure'},
-      {port:445, proto:'tcp', severity:'critical', label:'SMB',          note:'EternalBlue / SMBGhost exposure', scripts:['smb-vuln-ms17-010','smb-vuln-ms08-067','smb-vuln-ms10-054']},
+      {port:445, proto:'tcp', severity:'critical', label:'SMB',          note:'EternalBlue / SMBGhost exposure'},
       {port:1433,proto:'tcp', severity:'high',     label:'MSSQL',        note:'Database exposure / SQL injection'},
       {port:3306,proto:'tcp', severity:'high',     label:'MySQL',        note:'Database exposure'},
       {port:3389,proto:'tcp', severity:'high',     label:'RDP',          note:'Brute-force target'},
@@ -1103,7 +1103,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       {port:110, proto:'tcp', severity:'medium',   label:'POP3',         note:'Unencrypted mail retrieval'},
       {port:143, proto:'tcp', severity:'medium',   label:'IMAP',         note:'Unencrypted mail retrieval'}
     ];
-    const NSE_CRITICAL = ['smb-vuln-ms17-010','smb-vuln-ms08-067','ssl-heartbleed','http-vuln-cve2017-5638','ftp-anon'];
+    const NSE_CRITICAL = ['smb-vuln-ms17-010','smb-vuln-ms08-067','smb-vuln-ms10-054','ssl-heartbleed','http-vuln-cve2017-5638','ftp-anon'];
     const EOL_RULES = [
       {product:'nginx',        minMajor:1, minMinor:20, minPatch:0,  note:'nginx < 1.20 is EOL'},
       {product:'OpenSSH',      minMajor:8, minMinor:0,  minPatch:0,  note:'OpenSSH < 8.0 is EOL'},
@@ -1702,12 +1702,10 @@ html[data-theme="light"] a { color: var(--text-01); }
                 if(existingPort){
                   // Merge scripts (deduplicate by id)
                   if(parsed.scripts && parsed.scripts.length){
-                    const existingScriptIds = new Set(existingPort.scripts.map(s => s.id));
                     parsed.scripts.forEach(s => {
-                      if(!existingScriptIds.has(s.id)){
-                        existingScriptIds.add(s.id);
-                        existingPort.scripts.push(s);
-                      }
+                      const index = existingPort.scripts.findIndex(prior => prior.id === s.id);
+                      if(index === -1) existingPort.scripts.push(s);
+                      else if(scriptConfirmsRisk(s) && !scriptConfirmsRisk(existingPort.scripts[index])) existingPort.scripts[index] = s;
                     });
                   }
                   if(parsed.svc && parsed.svc !== '(unknown)' && (!existingPort.svc || existingPort.svc === '(unknown)')) existingPort.svc = parsed.svc;
@@ -1858,6 +1856,17 @@ html[data-theme="light"] a { color: var(--text-01); }
       if(statHosts && statHosts.parentElement) statHosts.parentElement.title = m.hostsDown ? `${m.hostsDown} down host(s) excluded` : 'Distinct IP addresses with status up';
     }
 
+    function scriptConfirmsRisk(s){
+      if(!NSE_CRITICAL.includes(s.id)) return false;
+      const states = (s.elems || []).filter(el => el.key === 'state');
+      if(states.length) return states.some(el => /^VULNERABLE$/i.test(el.value.trim()));
+      const lines = (s.output || '').trim().split(/\r?\n/).map(line => line.trim());
+      if(s.id === 'ftp-anon') return /^Anonymous FTP login allowed(?:\s*\(FTP code 230\))?$/i.test(lines[0]);
+      const stateLines = lines.filter(line => /^State\s*:/i.test(line));
+      if(stateLines.length) return stateLines.some(line => /^State\s*:\s*VULNERABLE$/i.test(line));
+      return lines.some(line => /^VULNERABLE:?$/i.test(line));
+    }
+
     // Unified per-port heuristic risk & EOL evaluation (only open ports carry exposure risk)
     function evaluatePortRisk(p){
       if(!p || p.state !== 'open'){
@@ -1866,7 +1875,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       const portNum = parseInt(p.port,10);
       const proto = p.proto || 'tcp';
       const rule = RISK_RULES.find(r => r.port === portNum && r.proto === proto) || null;
-      const hasCriticalScript = Array.isArray(p.scripts) && p.scripts.some(s => NSE_CRITICAL.includes(s.id) || (rule && (rule.scripts||[]).includes(s.id)));
+      const hasCriticalScript = Array.isArray(p.scripts) && p.scripts.some(scriptConfirmsRisk);
       const eolNote = isEol(p.product, p.version);
       let severity = rule ? rule.severity : null;
       if(hasCriticalScript) severity = 'critical';
@@ -1884,9 +1893,10 @@ html[data-theme="light"] a { color: var(--text-01); }
           findings.push({severity:'medium', label:'EOL component', note:info.eolNote, port:info.portNum, portKey:p.portKey, source:'version'});
         }
         if(info.rule){
-          findings.push({severity:info.severity, label:info.rule.label, note:info.rule.note, port:info.portNum, portKey:p.portKey, source:'port'});
-        } else if(info.hasCriticalScript){
-          findings.push({severity:'critical', label:'NSE Script', note:'Critical NSE vulnerability indicator', port:info.portNum, portKey:p.portKey, source:'script'});
+          findings.push({severity:info.rule.severity, label:info.rule.label, note:info.rule.note, rule:info.rule, port:info.portNum, portKey:p.portKey, source:'port'});
+        }
+        if(info.hasCriticalScript){
+          findings.push({severity:'critical', label:'NSE Script', note:'Positive NSE script result', port:info.portNum, portKey:p.portKey, source:'script'});
         }
       });
       const seen = new Set();
@@ -1913,37 +1923,36 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     // Aggregate risk & EOL findings across a dataset (DATA or filtered export dataset)
     function aggregateDatasetRisks(dataset){
-      const byPortKey = {};
-      const eolOnly = [];
-      Object.values(dataset.ports || {}).forEach(p => {
-        if(!(p.open > 0)) return;
-        const portNum = parseInt(p.port,10);
-        const proto = p.proto || 'tcp';
-        const rule = RISK_RULES.find(r => r.port === portNum && r.proto === proto) || null;
-        let hasCriticalScript = false;
-        let eolHosts = 0;
-        const eolNotesSet = new Set();
-        (p.ipList || []).forEach(ip => {
-          const e = dataset.ips[ip];
-          if(!e) return;
-          const openPort = e.ports.find(pp => pp.portKey === p.portKey && pp.state === 'open');
-          if(!openPort) return;
-          const info = evaluatePortRisk(openPort);
-          if(info.hasCriticalScript) hasCriticalScript = true;
-          if(info.eolNote){
-            eolHosts += 1;
-            eolNotesSet.add(info.eolNote);
+      const findings = new Map();
+      const versions = new Map();
+      Object.values(dataset.ips || {}).forEach(host => {
+        hostRisks(host).forEach(f => {
+          if(f.source === 'version'){
+            if(!versions.has(f.portKey)) versions.set(f.portKey, {port:f.port, portKey:f.portKey, sev:f.severity, hosts:0, notes:new Set()});
+            const version = versions.get(f.portKey);
+            version.hosts++;
+            version.notes.add(f.note);
+            return;
           }
+          const key = f.source + '|' + f.portKey;
+          if(!findings.has(key)){
+            findings.set(key, {port:f.port, portKey:f.portKey, rule:f.rule || {label:f.label, note:f.note}, sev:f.severity, source:f.source, hosts:0, eolHosts:0, eolNotes:[]});
+          }
+          findings.get(key).hosts++;
         });
-        const eolNotes = Array.from(eolNotesSet);
-        if(rule){
-          const sev = hasCriticalScript ? 'critical' : rule.severity;
-          byPortKey[p.portKey] = {port:portNum, portKey:p.portKey, rule, sev, hosts:p.open, eolHosts, eolNotes};
-        } else if(eolHosts > 0){
-          eolOnly.push({port:portNum, portKey:p.portKey, sev:'medium', hosts:eolHosts, eolNotes});
+      });
+      const eolOnly = [];
+      versions.forEach(v => {
+        const baseline = findings.get('port|' + v.portKey);
+        const eolNotes = Array.from(v.notes);
+        if(baseline){
+          baseline.eolHosts = v.hosts;
+          baseline.eolNotes = eolNotes;
+        } else {
+          eolOnly.push({port:v.port, portKey:v.portKey, sev:v.sev, hosts:v.hosts, eolNotes});
         }
       });
-      const vulnPorts = Object.values(byPortKey).sort((a,b) => a.port - b.port);
+      const vulnPorts = Array.from(findings.values()).sort((a,b) => a.port - b.port);
       eolOnly.sort((a,b) => a.port - b.port);
       return {vulnPorts, eolOnly};
     }
@@ -1960,7 +1969,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           el.className = 'list-item';
           el.style.background = 'rgba(218,30,40,0.05)';
           el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge ${escapeHtml(v.sev)}' style='margin-left:6px'>${escapeHtml(v.sev.toUpperCase())}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</div>`;
-          el.addEventListener('click', ()=> toggleFilter('port', v.portKey, el));
+          el.addEventListener('click', ()=> toggleFilter(v.source, v.portKey, el));
           vulnList.appendChild(el);
         });
         eolOnly.forEach(v => {
@@ -1969,7 +1978,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           el.style.background = 'rgba(241,194,27,0.05)';
           const noteText = v.eolNotes && v.eolNotes.length ? ` (${escapeHtml(v.eolNotes.join(', '))})` : '';
           el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge medium' style='margin-left:6px'>MEDIUM</span> <span class='small-muted' style='margin-left:8px'>EOL component detected${noteText}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}</div>`;
-          el.addEventListener('click', ()=> toggleFilter('port', v.portKey, el));
+          el.addEventListener('click', ()=> toggleFilter('version', v.portKey, el));
           vulnList.appendChild(el);
         });
         const disc = document.createElement('div');
@@ -2135,14 +2144,19 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
 
     function renderServicesChart(){
-      const items = Object.values(DATA.services).sort((a,b)=> b.count - a.count).slice(0,10);
+      const hostCounts = new Map();
+      for(const host of Object.values(DATA.ips)){
+        const services = new Set(host.ports.filter(p => p.state === 'open').map(p => p.svcKey));
+        for(const service of services) hostCounts.set(service, (hostCounts.get(service) || 0) + 1);
+      }
+      const items = Array.from(hostCounts).sort((a,b) => b[1] - a[1]).slice(0,10);
       renderBarChart({
         items,
-        labelFn: s => s.name.length > 25 ? s.name.substring(0, 25) + '...' : s.name,
-        valueFn: s => s.count,
-        datasetLabel: 'Service Count',
-        tooltipFn: (s, x) => `${s.name}: ${x} hosts`,
-        onBarClick: s => toggleFilter('service', s.name)
+        labelFn: ([name]) => name.length > 25 ? name.substring(0, 25) + '...' : name,
+        valueFn: ([,count]) => count,
+        datasetLabel: 'Hosts with service open',
+        tooltipFn: ([name], x) => `${name}: ${x} host${x !== 1 ? 's' : ''}`,
+        onBarClick: ([name]) => toggleFilter('service', name)
       });
     }
 
@@ -2217,6 +2231,9 @@ html[data-theme="light"] a { color: var(--text-01); }
         }
         if(ACTIVE_FILTER.type === 'port'){
           const ok = e.ports.some(p => p.portKey === ACTIVE_FILTER.key && p.state === 'open'); if(!ok) return;
+        }
+        if(ACTIVE_FILTER.type === 'script' || ACTIVE_FILTER.type === 'version'){
+          if(!hostRisks(e).some(f => f.portKey === ACTIVE_FILTER.key && f.source === ACTIVE_FILTER.type)) return;
         }
         if(ACTIVE_FILTER.type === 'service'){
           const ok = e.ports.some(p => p.svcKey === ACTIVE_FILTER.key && p.state === 'open'); if(!ok) return;
@@ -2532,7 +2549,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       toast('Filter: '+type+'='+key); 
       
       // Scroll to IP inventory section when filtering by port
-      if(type === 'port' || type === 'portNum') {
+      if(['port','portNum','script','version'].includes(type)) {
         const ipInventoryPanel = document.getElementById('ip-inventory-panel');
         if(ipInventoryPanel) {
           setTimeout(() => {
@@ -2863,19 +2880,6 @@ html[data-theme="light"] a { color: var(--text-01); }
     dropZone.addEventListener('dragleave', ()=>{
       dropZone.classList.remove('drag-over');
     });
-    dropZone.addEventListener('drop', (e)=>{
-      e.preventDefault();
-      dropZone.classList.remove('drag-over');
-      log('ðŸ“‚ File dropped on drop zone');
-      const f = e.dataTransfer.files[0];
-      if(!f) return;
-      const fr = new FileReader();
-      fr.onload = ()=> {
-        log('âœ… Dropped file read, parsing:', f.name);
-        parseNmapXml(fr.result, f.name);
-      };
-      fr.readAsText(f);
-    });
 
     // Shared file loader with validation
     function loadXmlFile(file){
@@ -2919,6 +2923,7 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     document.body.addEventListener('drop', (e) => {
       dragCounter = 0;
+      dropZone.classList.remove('drag-over');
       document.body.style.outline = '';
       document.body.style.outlineOffset = '';
       document.body.style.background = '';
@@ -2948,22 +2953,10 @@ html[data-theme="light"] a { color: var(--text-01); }
       });
     }
     
-    // Handle file selection
-    if(fileEmptyState){
-      fileEmptyState.addEventListener('change', (e)=>{
-        log('ðŸ“‚ File selected from empty state');
-        const f = e.target.files[0];
-        if(!f) {
-          console.warn('âš ï¸ No file selected');
-          return;
-        }
-        log('ðŸ“– Reading file:', f.name);
-        const fr = new FileReader();
-        fr.onload = ()=> {
-          log('âœ… File read complete, parsing XML');
-          parseNmapXml(fr.result, f.name);
-        };
-        fr.readAsText(f);
+    for(const input of [fileEmptyState, document.getElementById('dockFileInput')]){
+      if(input) input.addEventListener('change', ()=>{
+        loadXmlFile(input.files[0]);
+        input.value = '';
       });
     }
 
@@ -3162,25 +3155,6 @@ html[data-theme="light"] a { color: var(--text-01); }
       });
     }
     
-    // ============================================================================
-    // FILE INPUT HANDLER - Load Scan from dock
-    // ============================================================================
-    const dockFileInput = document.getElementById('dockFileInput');
-    if(dockFileInput){
-      dockFileInput.addEventListener('change', (e)=>{
-        log('ðŸ“‚ File selected from dock');
-        const file = e.target.files[0];
-                 if(!file) return;
-         if(!fileOk(file)) return;
-        const reader = new FileReader();
-        reader.onload = (ev)=>{ 
-          log('ðŸ“– File read complete, parsing XML');
-          parseNmapXml(ev.target.result, file.name); 
-        };
-        reader.readAsText(file);
-        e.target.value = ''; // Reset input
-      });
-    }
     
     // ============================================================================
     // EXPORT MODAL HANDLERS
