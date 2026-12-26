@@ -67,9 +67,12 @@
             win.FileReader.prototype.readAsText = originalRead;
           }
 
-          // 1. Test CSS variable --support-error is defined
+          // 1. Test CSS variable --support-error is defined and external CDN scripts use SRI
           const supportError = win.getComputedStyle(doc.documentElement).getPropertyValue('--support-error').trim();
           assert('CSS --support-error is defined for destructive buttons', supportError === '#da1e28', `got "${supportError}"`);
+          const cdnScripts = Array.from(doc.querySelectorAll('script[src^="https://"]'));
+          assert('All external CDN scripts specify SRI integrity and crossorigin="anonymous"',
+            cdnScripts.length === 2 && cdnScripts.every(s => /^sha384-/.test(s.getAttribute('integrity') || '') && s.getAttribute('crossorigin') === 'anonymous'));
 
           // 2. Test syntaxHighlightXml does not corrupt its own span attributes
           const rawSample = '<host><status state="up"/><ports><port protocol="tcp" portid="80"><service name="http" product="nginx"/></port></ports></host>';

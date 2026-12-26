@@ -904,10 +904,10 @@ html[data-theme="light"] a { color: var(--text-01); }
   <div id="ariaLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   
   <!-- jsPDF for PDF export -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <script>
   /* Production JS: robust parsing, edge-case handling, and UI wiring */
@@ -2728,24 +2728,13 @@ html[data-theme="light"] a { color: var(--text-01); }
       toast(`Exported CSV (${exportScope === 'filtered' ? 'Active Filter' : 'Full Scan'})`);
     });
 
-    exportPdf.addEventListener('click', async ()=>{
+    exportPdf.addEventListener('click', ()=>{
       if(!DATA || DATA.hostCount === 0){ toast('No scan data to export'); return; }
-      showLoading('Generating PDF...');
       if(!window.jspdf){
-        try {
-          await new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-            s.onload = resolve;
-            s.onerror = () => reject(new Error('Failed to load jsPDF'));
-            document.head.appendChild(s);
-          });
-        } catch(e) {
-          hideLoading();
-          toast('Failed to load PDF library');
-          return;
-        }
+        toast('PDF export requires internet access to load jsPDF');
+        return;
       }
+      showLoading('Generating PDF...');
       setTimeout(()=>{
         try {
           const {jsPDF} = window.jspdf;
