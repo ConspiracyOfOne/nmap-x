@@ -342,7 +342,11 @@
             serviceChart.options.onClick(null, [{index: labels.indexOf('http')}]);
             doc.getElementById('chartTabPorts').click();
             assert('Top 10 Open Ports chart excludes closed and filtered-only ports',
-              serviceChart.data.labels.join(',') === '80,8080,22' || (serviceChart.data.labels.includes('80') && serviceChart.data.labels.includes('22') && !serviceChart.data.labels.includes('25')),
+              serviceChart.data.labels.length === 3 &&
+              serviceChart.data.labels[0] === '80' &&
+              serviceChart.data.labels.includes('8080') &&
+              serviceChart.data.labels.includes('22') &&
+              !serviceChart.data.labels.includes('25'),
               serviceChart.data.labels.join(','));
 
             // Zero-open-port up host: hidden by default from Host Inventory and MAC Vendors, revealed in sync by toggle
