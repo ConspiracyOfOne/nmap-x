@@ -149,6 +149,8 @@
           const openRow = port => Array.from(doc.querySelectorAll('#portsTableBody tr')).find(row => row.cells[0].textContent === port);
           doc.getElementById('toggleHostsBtn').click();
           const shownPorts = () => Array.from(doc.querySelectorAll('#ipAccordion .port-row .port-badge'), el => el.textContent);
+          const shownCount = doc.querySelector('#ipAccordion .shown-count');
+          assert('Filtered host reports the visible port count', !shownCount.hidden && shownCount.textContent === '1 shown');
           assert('Both tables select the open port and hide unrelated ports',
             !!openRow('8443').style.background && api.getVisibleIps().length === 2 &&
             shownPorts().join() === '8443/tcp,8443/tcp');
@@ -241,6 +243,11 @@
 
           assert('Merged scan deduplicates 2 hosts for 10.0.0.1 into total 2 hosts', mData.hostCount === 2, `got ${mData.hostCount}`);
           const h1 = mData.ips['10.0.0.1'];
+          const identity = doc.querySelector('#ipAccordion .host-identity');
+          assert('Host label preserves IP, aliases, OS and hardware without duplicate counts',
+            identity.querySelector('strong').textContent === '10.0.0.1' &&
+            ['alpha.local','alpha-alt.local','Linux 5.15','AA:BB:CC:DD:EE:FF','AcmeCorp'].every(s => identity.textContent.includes(s)) &&
+            doc.querySelector('#ipAccordion .shown-count').hidden);
           assert('Merged host combines hostnames, MAC, vendor, and OS',
             h1 && h1.hostnames.length === 2 && h1.mac === 'AA:BB:CC:DD:EE:FF' && h1.vendor === 'AcmeCorp' && h1.os.length === 1 && h1.os[0].name === 'Linux 5.15');
           assert('Merged port 80/tcp upgraded from closed to open in aggregate',

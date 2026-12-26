@@ -93,12 +93,21 @@
     .port-badge{background:var(--interactive);color:white;padding:4px 8px;font-weight:700;border-radius:4px}
 
     /* IP inventory (accordion) — clean/minimal */
-    #ipAccordion{max-height:78vh;overflow:auto}
-    .accordion-item{border-bottom:1px solid var(--border);background:transparent}
-    .accordion-header{background:transparent}
-    .accordion-button{font-family:inherit;background:transparent;border:none;color:var(--text-01);text-align:left;width:100%;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-radius:6px}
-    .accordion-button:hover{background:var(--layer-2)}
-    .accordion-button[aria-expanded="true"]{background:var(--layer-2)}
+    #ipAccordion{max-height:78vh;overflow:auto;padding-right:6px;font:14px/1.4 "Segoe UI",sans-serif;
+      --host-head:#243349;--host-idle:#151f30;--host-accent:#60a5fa;--host-sub:#cbd5e1}
+    [data-theme="light"] #ipAccordion{--host-head:#dbeafe;--host-idle:#f1f5f9;--host-accent:#1d4ed8;--host-sub:#475569}
+    .accordion-item+.accordion-item{margin-top:12px}
+    .accordion-header{display:flex;align-items:center;background:var(--host-idle);border-left:4px solid var(--border);border-radius:8px;padding-right:12px}
+    .accordion-header:has([aria-expanded="true"]){background:var(--host-head);border-color:var(--host-accent);border-radius:8px 8px 0 0}
+    .accordion-button{font:inherit;background:transparent;border:none;color:var(--text-01);text-align:left;width:100%;padding:10px 14px;display:flex;gap:12px;align-items:center;cursor:pointer}
+    .accordion-button::before{content:"";width:6px;height:6px;flex:none;border:solid var(--host-sub);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+    .accordion-button[aria-expanded="true"]::before{transform:rotate(45deg)}
+    @media(prefers-reduced-motion:no-preference){.accordion-button::before{transition:transform 150ms ease}}
+    .accordion-button svg{flex:none;color:var(--host-accent)}
+    .host-identity{overflow-wrap:anywhere;color:var(--host-sub);font-size:13px}
+    .host-identity strong{display:block;color:var(--text-01);font:600 16px/1.35 Consolas,monospace}
+    .host-count{margin-left:auto;background:var(--layer);padding:4px 9px;border-radius:5px;white-space:nowrap;font-size:13px;font-weight:600}
+    .shown-count:not([hidden]){display:block;color:var(--host-sub);font-weight:400}
     /* Accordion body: animate height for smooth open/close */
     .accordion-body{background:var(--layer-2);padding:0 14px;color:var(--text-02);overflow:hidden;border-radius:0 0 6px 6px}
     .accordion-body,.port-slide{display:grid;grid-template-rows:0fr;overflow:hidden;visibility:hidden}
@@ -124,9 +133,13 @@
   .data-table th:nth-child(5), .data-table td:nth-child(5){width:15%}
 
   /* Accordion actions (right side) */
-  .accordion-header{display:flex;align-items:center;justify-content:space-between;padding:0}
-  .accordion-left{display:flex;align-items:center;gap:12px;flex:1}
+  .accordion-left{flex:1;min-width:0}
   .accordion-right{display:flex;align-items:center;gap:8px}
+  @media(max-width:800px){
+    .accordion-header{display:block;padding-right:0}
+    .accordion-right{padding:0 8px 8px;flex-wrap:wrap}
+    .accordion-actions .btn-ghost{flex:auto}
+  }
   
   /* Make Copy and View buttons EXACTLY the same size */
   .accordion-actions .btn-ghost{
@@ -2203,8 +2216,10 @@ html[data-theme="light"] a { color: var(--text-01); }
         const right = document.createElement('div'); right.className = 'accordion-right accordion-actions';
         const toggleBtn = document.createElement('button'); toggleBtn.className = 'accordion-button'; toggleBtn.setAttribute('aria-expanded','false'); toggleBtn.setAttribute('aria-controls', 'body-' + ip.replace(/[^a-z0-9]/gi,'_'));
         const openCount = e.ports.filter(p => p.state === 'open').length;
-        const macLine = e.mac ? ` <div class="small-muted" style="font-size:11px;margin-top:2px">MAC ${escapeHtml(e.mac)}${e.vendor ? ' · ' + escapeHtml(e.vendor) : ''}</div>` : '';
-        toggleBtn.innerHTML = `<div><strong>${escapeHtml(ip)}</strong>${ e.hostnames.length ? ' — ' + escapeHtml(e.hostnames.join(', ')) : '' }${ e.os && e.os.length ? ' <span class="small-muted">[' + escapeHtml(e.os[0].name) + ']</span>' : '' }${macLine}</div><div class='small-muted mono'>${openCount} open <span class="shown-count">${openCount} shown</span></div>`;
+        const metadata = [e.hostnames.join(', '), e.os[0]?.name, e.mac && `MAC ${e.mac}`, e.vendor].filter(Boolean).join(' · ');
+        toggleBtn.innerHTML = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M5 6.5h3M5 17.5h3"/></svg>
+          <span class="host-identity"><strong>${escapeHtml(ip)}</strong>${escapeHtml(metadata)}</span>
+          <span class="host-count">${openCount} open <span class="shown-count" hidden></span></span>`;
         item._shownCountEl = toggleBtn.querySelector('.shown-count');
         left.appendChild(toggleBtn);
         const copyBtn = document.createElement('button'); 
@@ -3134,6 +3149,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           visible = allOpen.length;
         }
         el.textContent = `${visible} shown`;
+        el.hidden = visible === allOpen.length;
       });
     }
 
