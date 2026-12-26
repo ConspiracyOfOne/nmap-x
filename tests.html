@@ -211,6 +211,33 @@
           assert('Merged scan metrics count TCP and UDP open ports accurately',
             mData.metrics.uniqueOpenPorts === 4 && mData.metrics.tcpDistinctOpen === 3 && mData.metrics.udpDistinctOpen === 1);
 
+          // 9b. Test IPv6 MAC-first addressing, merged down/up deduplication, and intra-host duplicate port merge
+          const edgeParseXml = `<nmaprun>
+            <host><status state="down"/><address addr="10.9.0.1" addrtype="ipv4"/></host>
+            <host><status state="down"/><address addr="10.9.0.2" addrtype="ipv4"/></host>
+            <host><status state="down"/><address addr="10.9.0.2" addrtype="ipv4"/></host>
+            <host><status state="up"/><address addr="10.9.0.1" addrtype="ipv4"/><ports>
+              <port protocol="tcp" portid="80"><state state="closed"/></port>
+              <port protocol="tcp" portid="80"><state state="open"/><service name="http" product="nginx" version="1.24.0"/></port>
+            </ports></host>
+            <host><status state="up"/><address addr="11:22:33:44:55:66" addrtype="mac" vendor="IPv6Co"/><address addr="2001:DB8::1" addrtype="ipv6"/><ports>
+              <port protocol="tcp" portid="443"><state state="open"/><service name="https"/></port>
+            </ports></host>
+          </nmaprun>`;
+          api.parseNmapXml(edgeParseXml, 'edge.xml');
+          await wait(250);
+          const eData = api.getData();
+          assert('MAC-first IPv6 host is keyed by IPv6 address rather than MAC',
+            !!eData.ips['2001:DB8::1'] && !eData.ips['11:22:33:44:55:66'] && eData.ips['2001:DB8::1'].mac === '11:22:33:44:55:66');
+          assert('Merged down hosts are deduplicated and exclude hosts seen as up',
+            eData.hostsDown === 1 && eData.downHosts.join(',') === '10.9.0.2');
+          const mergedIntraPort = eData.ips['10.9.0.1'] && eData.ips['10.9.0.1'].ports.find(p => p.portKey === '80/tcp');
+          assert('Duplicate ports inside a single host merge service and version details',
+            !!mergedIntraPort && mergedIntraPort.state === 'open' && mergedIntraPort.product === 'nginx' && mergedIntraPort.version === '1.24.0');
+
+          api.parseNmapXml(mergedXml, 'merged.xml');
+          await wait(250);
+
           // 10. Test CSV Export (14 columns, closed port has no risk, formula injection is escaped with leading single quote)
           const csvFull = api.buildCsvString('full');
           const csvLines = csvFull.split('\n');

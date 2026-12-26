@@ -1635,22 +1635,76 @@ html[data-theme="light"] a { color: var(--text-01); }
             };
           }
 
+          function mergePort(targetPorts, portMap, parsed){
+            const existingPort = portMap.get(parsed.portKey);
+            if(!existingPort){
+              targetPorts.push(parsed);
+              portMap.set(parsed.portKey, parsed);
+              return;
+            }
+            if(parsed.scripts && parsed.scripts.length){
+              parsed.scripts.forEach(s => {
+                const index = existingPort.scripts.findIndex(prior => prior.id === s.id);
+                if(index === -1) existingPort.scripts.push(s);
+                else if(scriptConfirmsRisk(s) && !scriptConfirmsRisk(existingPort.scripts[index])) existingPort.scripts[index] = s;
+              });
+            }
+            if(parsed.svc && parsed.svc !== '(unknown)' && (!existingPort.svc || existingPort.svc === '(unknown)')) existingPort.svc = parsed.svc;
+            if(parsed.product && !existingPort.product) existingPort.product = parsed.product;
+            if(parsed.version && !existingPort.version) existingPort.version = parsed.version;
+            if(parsed.extrainfo && !existingPort.extrainfo) existingPort.extrainfo = parsed.extrainfo;
+            if(parsed.ostype && !existingPort.ostype) existingPort.ostype = parsed.ostype;
+            if(parsed.method && !existingPort.method) existingPort.method = parsed.method;
+            if(parsed.conf && !existingPort.conf) existingPort.conf = parsed.conf;
+            if(parsed.tunnel && !existingPort.tunnel) existingPort.tunnel = parsed.tunnel;
+            if(parsed.svcProto && !existingPort.svcProto) existingPort.svcProto = parsed.svcProto;
+            if(parsed.rpcnum && !existingPort.rpcnum) existingPort.rpcnum = parsed.rpcnum;
+            if(parsed.lowver && !existingPort.lowver) existingPort.lowver = parsed.lowver;
+            if(parsed.highver && !existingPort.highver) existingPort.highver = parsed.highver;
+            if(parsed.hostname && !existingPort.hostname) existingPort.hostname = parsed.hostname;
+            if(parsed.devicetype && !existingPort.devicetype) existingPort.devicetype = parsed.devicetype;
+            if(parsed.servicefp && !existingPort.servicefp) existingPort.servicefp = parsed.servicefp;
+            if(parsed.owner && !existingPort.owner) existingPort.owner = parsed.owner;
+            // Prefer 'open' state over closed/filtered
+            if(parsed.state === 'open' && existingPort.state !== 'open'){
+              existingPort.state = parsed.state;
+              if(parsed.reason) existingPort.reason = parsed.reason;
+              if(parsed.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
+            } else {
+              if(parsed.reason && !existingPort.reason) existingPort.reason = parsed.reason;
+              if(parsed.reasonTtl && !existingPort.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
+            }
+            if(parsed.cpe && parsed.cpe.length){
+              if(!existingPort.cpe) existingPort.cpe = [];
+              const existingCpes = new Set(existingPort.cpe);
+              parsed.cpe.forEach(c => { if(!existingCpes.has(c)) existingPort.cpe.push(c); });
+            }
+            const svcFull = [existingPort.svc, existingPort.product, existingPort.version].filter(Boolean).join(' | ');
+            existingPort.svcKey = svcFull || existingPort.svc;
+            if(!existingPort.serviceName || existingPort.serviceName === '-'){
+              existingPort.serviceName = existingPort.svc || '-';
+            }
+          }
+
           const hostEls = Array.from(doc.querySelectorAll('host'));
           const hostPortMaps = new Map();
+          const downHostSet = new Set();
 
           hostEls.forEach(h => {
             const addrEls = Array.from(h.querySelectorAll('address'));
             if(addrEls.length === 0) return;
-            const ipElV4 = addrEls.find(a => a.getAttribute('addrtype') === 'ipv4');
-            const ip = (ipElV4 && ipElV4.getAttribute('addr')) || addrEls[0].getAttribute('addr');
+            const ipEl = addrEls.find(a => a.getAttribute('addrtype') === 'ipv4')
+              || addrEls.find(a => a.getAttribute('addrtype') === 'ipv6')
+              || addrEls[0];
+            const ip = ipEl && ipEl.getAttribute('addr');
             if(!ip) return;
 
             const status = h.querySelector('status')?.getAttribute('state') || 'up';
             if(status === 'down'){
-              next.hostsDown += 1;
-              next.downHosts.push(ip);
+              if(!next.ips[ip]) downHostSet.add(ip);
               return;
             }
+            downHostSet.delete(ip);
 
             const hostnames = Array.from(h.querySelectorAll('hostnames > hostname')).map(n => n.getAttribute('name')).filter(Boolean);
             const portEls = Array.from(h.querySelectorAll('port'));
@@ -1694,59 +1748,7 @@ html[data-theme="light"] a { color: var(--text-01); }
                 if(idx === -1) existing.scripts.push(parsedScript);
                 else if(scriptConfirmsRisk(parsedScript) && !scriptConfirmsRisk(existing.scripts[idx])) existing.scripts[idx] = parsedScript;
               });
-              portEls.forEach(p => {
-                const parsed = parsePortElement(p);
-                const existingPort = portMap.get(parsed.portKey);
-                if(existingPort){
-                  // Merge scripts (deduplicate by id)
-                  if(parsed.scripts && parsed.scripts.length){
-                    parsed.scripts.forEach(s => {
-                      const index = existingPort.scripts.findIndex(prior => prior.id === s.id);
-                      if(index === -1) existingPort.scripts.push(s);
-                      else if(scriptConfirmsRisk(s) && !scriptConfirmsRisk(existingPort.scripts[index])) existingPort.scripts[index] = s;
-                    });
-                  }
-                  if(parsed.svc && parsed.svc !== '(unknown)' && (!existingPort.svc || existingPort.svc === '(unknown)')) existingPort.svc = parsed.svc;
-                  if(parsed.product && !existingPort.product) existingPort.product = parsed.product;
-                  if(parsed.version && !existingPort.version) existingPort.version = parsed.version;
-                  if(parsed.extrainfo && !existingPort.extrainfo) existingPort.extrainfo = parsed.extrainfo;
-                  if(parsed.ostype && !existingPort.ostype) existingPort.ostype = parsed.ostype;
-                  if(parsed.method && !existingPort.method) existingPort.method = parsed.method;
-                  if(parsed.conf && !existingPort.conf) existingPort.conf = parsed.conf;
-                  if(parsed.tunnel && !existingPort.tunnel) existingPort.tunnel = parsed.tunnel;
-                  if(parsed.svcProto && !existingPort.svcProto) existingPort.svcProto = parsed.svcProto;
-                  if(parsed.rpcnum && !existingPort.rpcnum) existingPort.rpcnum = parsed.rpcnum;
-                  if(parsed.lowver && !existingPort.lowver) existingPort.lowver = parsed.lowver;
-                  if(parsed.highver && !existingPort.highver) existingPort.highver = parsed.highver;
-                  if(parsed.hostname && !existingPort.hostname) existingPort.hostname = parsed.hostname;
-                  if(parsed.devicetype && !existingPort.devicetype) existingPort.devicetype = parsed.devicetype;
-                  if(parsed.servicefp && !existingPort.servicefp) existingPort.servicefp = parsed.servicefp;
-                  if(parsed.owner && !existingPort.owner) existingPort.owner = parsed.owner;
-                  // Prefer 'open' state over closed/filtered
-                  if(parsed.state === 'open' && existingPort.state !== 'open'){
-                    existingPort.state = parsed.state;
-                    if(parsed.reason) existingPort.reason = parsed.reason;
-                    if(parsed.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
-                  } else {
-                    if(parsed.reason && !existingPort.reason) existingPort.reason = parsed.reason;
-                    if(parsed.reasonTtl && !existingPort.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
-                  }
-                  // Merge CPEs (deduplicate)
-                  if(parsed.cpe && parsed.cpe.length){
-                    if(!existingPort.cpe) existingPort.cpe = [];
-                    const existingCpes = new Set(existingPort.cpe);
-                    parsed.cpe.forEach(c => { if(!existingCpes.has(c)) existingPort.cpe.push(c); });
-                  }
-                  const svcFull = [existingPort.svc, existingPort.product, existingPort.version].filter(Boolean).join(' | ');
-                  existingPort.svcKey = svcFull || existingPort.svc;
-                  if(!existingPort.serviceName || existingPort.serviceName === '-'){
-                    existingPort.serviceName = existingPort.svc || '-';
-                  }
-                } else {
-                  existing.ports.push(parsed);
-                  portMap.set(parsed.portKey, parsed);
-                }
-              });
+              portEls.forEach(p => mergePort(existing.ports, portMap, parsePortElement(p)));
               extraportEls.forEach(ep => mergeExtraports(existing, next, ip, ep));
               return;
             }
@@ -1779,21 +1781,15 @@ html[data-theme="light"] a { color: var(--text-01); }
               elems: Array.from(s.querySelectorAll('elem')).map(el => ({key: el.getAttribute('key'), value: el.textContent}))
             }));
 
-            portEls.forEach(p => {
-              const parsed = parsePortElement(p);
-              const existingPort = portMap.get(parsed.portKey);
-              if(!existingPort){
-                ipEntry.ports.push(parsed);
-                portMap.set(parsed.portKey, parsed);
-              } else if(parsed.state === 'open' && existingPort.state !== 'open'){
-                existingPort.state = 'open';
-              }
-            });
+            portEls.forEach(p => mergePort(ipEntry.ports, portMap, parsePortElement(p)));
 
             extraportEls.forEach(ep => mergeExtraports(ipEntry, next, ip, ep));
 
             next.ips[ip] = ipEntry;
           });
+
+          next.downHosts = Array.from(downHostSet);
+          next.hostsDown = next.downHosts.length;
 
           // Aggregate ports & services after all duplicate hosts/ports have been merged
           Object.values(next.ips).forEach(ipEntry => {
