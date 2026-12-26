@@ -202,6 +202,16 @@
           const port80Risk = aggRisks.vulnPorts.find(v => v.portKey === '80/tcp');
           assert('Example scan port 80 detects 2 EOL hosts (nginx 1.18.0 + Apache 2.4.41)', port80Risk && port80Risk.eolHosts === 2, `got ${port80Risk && port80Risk.eolHosts}`);
 
+          const chartData = doc.getElementById('chartData');
+          chartData.open = true;
+          const chartChoice = chartData.querySelector('button');
+          chartChoice.focus();
+          chartChoice.click();
+          assert('Chart labels have keyboard equivalents with the same filter action',
+            doc.activeElement === chartChoice && !!doc.getElementById('clearFilterChip'));
+          doc.getElementById('clearFilterChip').click();
+          chartData.open = false;
+
           const rawButton = doc.querySelector('.accordion-actions [aria-label="View raw"]');
           rawButton.focus();
           rawButton.click();
@@ -209,7 +219,10 @@
           assert('XML viewer keeps the complete host text keyboard accessible',
             doc.getElementById('modalXml').tabIndex === 0 &&
             doc.getElementById('modalXml').textContent === api.getData().ips[api.getVisibleIps()[0]].raw);
-          doc.getElementById('modalClose').click();
+          const pressKey = key => doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}));
+          pressKey('/');
+          assert('Search shortcut cannot move focus out of the XML dialog', doc.getElementById('rawModal').contains(doc.activeElement));
+          pressKey('Escape');
           assert('Viewer returns focus to the invoking host action', doc.activeElement === rawButton);
 
           for(const width of [320,390,768,1280]){
@@ -306,6 +319,21 @@
           for(const mode of ['dark','light']){
             doc.documentElement.dataset.theme = mode;
             const ratios = [contrast(badge,badge), contrast(identity,identity.closest('.accordion-header'))];
+            const panel = doc.querySelector('.summary-row .panel');
+            const upload = doc.getElementById('dockLoadScan');
+            const selectedTab = doc.querySelector('.chart-tabs [aria-pressed=true]');
+            const xml = doc.getElementById('modalXml');
+            const tags = ['xml-tag','xml-attr','xml-comment','xml-value'].map(cls=>{
+              const span = doc.createElement('span');
+              span.className = cls;
+              xml.appendChild(span);
+              const ratio = contrast(span,xml);
+              span.remove();
+              return ratio;
+            });
+            assert(mode + ' dashboard, primary controls and XML text meet 4.5:1',
+              Math.min(contrast(panel.querySelector('.stat-label'),panel),contrast(upload,upload),
+                contrast(selectedTab,selectedTab), ...tags) >= 4.5);
             rows.forEach((row,i) => {
               const surface = i === 0 ? row.closest('.accordion-body') : row;
               ratios.push(contrast(row.cells[1], surface), contrast(row.querySelector('.svc-link'), surface));

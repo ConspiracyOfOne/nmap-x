@@ -74,8 +74,13 @@
     .summary-row .panel{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
     .chart-heading,.chart-tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
     .chart-heading{justify-content:space-between;margin-bottom:16px;gap:12px}
-    .chart-tabs [aria-pressed=true]{background:var(--interactive);color:white;border-color:transparent;font-weight:600}
+    .chart-tabs [aria-pressed=true]{text-decoration:underline;text-underline-offset:3px;background:var(--interactive);color:white;border-color:transparent;font-weight:600}
     #servicesChartCanvas{max-width:100%}
+    #chartData{margin-top:8px;color:var(--text-02)}
+    #chartData summary{cursor:pointer;padding:6px 0}
+    #chartData div{max-height:220px;overflow:auto}
+    #chartData button{width:100%;justify-content:start;text-align:left;overflow-wrap:anywhere}
+    :is(#chartData,.list-group,#portsTable) :focus-visible{outline-offset:-2px}
     #servicesChart{position:relative;height:clamp(380px,58vh,560px)}
     .summary-grid .panel{min-width:0}
     .summary-grid h3{line-height:1.3}
@@ -91,6 +96,7 @@
     .list-group{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding-right:6px}
     .list-item{display:flex;justify-content:space-between;align-items:center;text-align:left;color:var(--text-01);gap:12px;padding:9px 10px;border:1px solid transparent;background:var(--layer-2);cursor:pointer;border-radius:6px;line-height:1.65}
     .list-item>span:last-child{flex:none;text-align:right}
+    .list-item.active>span:first-child::before{content:"✓ ";font-weight:700}
     .list-item.active,#portsTableBody tr:has([aria-pressed="true"]){box-shadow:inset 4px 0 var(--focus);background:var(--port-chip)}
     .list-item:hover,#portsTableBody tr:hover{background:color-mix(in srgb,var(--focus) 12%,var(--layer-2))}
     .port-badge{display:inline-block;background:var(--port-chip);color:var(--port-ink);padding:4px 8px;font:600 13px/1.35 Consolas,monospace;border-radius:4px;border:0}
@@ -685,6 +691,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           <div id="servicesChart">
             <canvas id="servicesChartCanvas" role="img" aria-labelledby="chartTitle"></canvas>
           </div>
+          <details id="chartData"><summary>View chart data</summary><div></div></details>
         </section>
       </div>
 
@@ -1263,7 +1270,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       el.classList.add('active');
       document.body.style.overflow = 'hidden';
       const target = focusEl || el.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-      if(target) setTimeout(()=> target.focus(), 0);
+      if(target) target.focus();
     }
 
     function closeModalEl(el){
@@ -1349,13 +1356,15 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e)=> {
-      if(e.key === 'Escape'){
-        closeAllModals();
+      if(e.key === 'Escape') return closeAllModals();
+      const dialog = getOpenModal();
+      if(dialog){
+        if(dialog === shortcutsModal && e.key === '?') closeModalEl(dialog);
+        return;
       }
       if(e.key === '?' && !e.target.matches('input,textarea')){
         e.preventDefault();
-        if(shortcutsModal.classList.contains('active')) closeModalEl(shortcutsModal);
-        else openModalEl(shortcutsModal, closeShortcuts);
+        openModalEl(shortcutsModal, closeShortcuts);
       }
       if(e.key === '/' && !e.target.matches('input,textarea')){
         e.preventDefault();
@@ -1952,7 +1961,25 @@ html[data-theme="light"] a { color: var(--text-01); }
       });
     }
 
+    function renderChartData(items, label, activate){
+      const details = document.getElementById('chartData');
+      const list = details.querySelector('div');
+      list.replaceChildren();
+      for(const item of items){
+        const button = document.createElement('button');
+        button.className = 'btn-ghost';
+        button.textContent = label(item);
+        button.addEventListener('click', ()=>activate(item));
+        list.appendChild(button);
+      }
+      const offline = typeof Chart === 'undefined';
+      document.getElementById('servicesChart').hidden = offline || !items.length;
+      if(!items.length) list.textContent = 'No data for this view.';
+      if(offline || !items.length) details.open = true;
+    }
+
     function renderBarChart({items, labelFn, valueFn, datasetLabel, tooltipFn, onBarClick}){
+      renderChartData(items, item=>tooltipFn(item,valueFn(item)), onBarClick);
       if(!servicesChartCanvas || typeof Chart === 'undefined') return;
       if(activeChart){ activeChart.destroy(); activeChart = null; }
       if(!items || items.length === 0) return;
@@ -1994,6 +2021,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
 
     function renderPieChart({entries, titleText, onSliceClick}){
+      renderChartData(entries, ([name,n])=>`${name}: ${n} host${n===1 ? '' : 's'}`, ([name])=>onSliceClick(name));
       if(!servicesChartCanvas || typeof Chart === 'undefined') return;
       if(activeChart){ activeChart.destroy(); activeChart = null; }
       if(!entries || entries.length === 0) return;
@@ -2356,7 +2384,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       if(filterChip){
         if(ACTIVE_FILTER.type){
           filterChip.style.display = 'block';
-          filterChip.innerHTML = `Filter: ${escapeHtml(ACTIVE_FILTER.type)}=${escapeHtml(ACTIVE_FILTER.key)} · ${matchCount} host${matchCount !== 1 ? 's' : ''} <button class="btn-ghost" style="padding:2px 6px;font-size:11px" id="clearFilterChip">✕</button>`;
+          filterChip.innerHTML = `Filter: ${escapeHtml(ACTIVE_FILTER.type)}=${escapeHtml(ACTIVE_FILTER.key)} · ${matchCount} host${matchCount !== 1 ? 's' : ''} <button class="btn-ghost" style="padding:2px 6px;font-size:11px" id="clearFilterChip" aria-label="Clear filter">✕</button>`;
           const cb = document.getElementById('clearFilterChip');
           if(cb) cb.addEventListener('click', ()=>{
             ACTIVE_FILTER={type:null,key:null};
