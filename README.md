@@ -1,6 +1,6 @@
 # Nmap-X Nmap XML Parser and Visualizer
 
-**Single-file HTML/CSS/JS visualizer for Nmap XML scan reports.** Everything lives in `index.html` (~160 KB). No build step, no Node.js, no npm, no framework - just open it in any modern browser and start analyzing your scans.
+**Single-file HTML/CSS/JS visualizer for Nmap XML scan reports.** Everything lives in `index.html` (~164 KB). No build step, no Node.js, no npm, no framework - just open it in any modern browser and start analyzing your scans.
 
 
 ## 📖 Overview
@@ -13,7 +13,7 @@ Designed for security professionals, network administrators, and anyone who need
 ## ▶️ How to Run
 
 1. **Open `index.html`** directly in any modern browser (Chrome, Firefox, Edge, Safari).
-2. **Upload your Nmap XML scan** by dragging and dropping the file, or use the "Load Scan" button.
+2. **Upload your Nmap XML scan** (`.xml`, up to 50 MB) by dragging and dropping the file, clicking "Upload Scan File" / "Load Scan", or click "Load Example" to explore the built-in 14-host sample scan.
 
 
 
@@ -50,19 +50,19 @@ Browse every host discovered in your scan:
 - "View formatted" generates a clean, nmap-style plain-text report for each host
 - "View raw" shows the original XML data
 - Copy any host IP to clipboard with one click
-- Search across all fields: IP, hostname, MAC, vendor, port, service, product, version
-- Filter hosts by port, port number, service, vendor, or product
+- Search across host fields (IP, including case-insensitive IPv6, hostname, MAC, vendor) and open port fields (port, service, product, version)
+- Filter hosts by port, port number, service, vendor, product, or risk/NSE/EOL/hostscript finding (with multi-port "Show All Ports" / "Show Filtered Ports" toggle)
 - Sort by IP, open port count, hostname, or filter match count
-- Expand or collapse all hosts at once
+- Expand or collapse all hosts or all port details at once
+- Up hosts with 0 open ports are hidden by default with an inline toggle to reveal them (and shown automatically when filtering by a host-level script finding); expanded hosts also display `<extraports>` summaries and `<hostscript>` output
 
 ### Risk & Vulnerability Indicators
 
 A heuristic risk engine flags potentially exposed services:
 - Identifies commonly risky ports (e.g., Telnet, SMB, RDP, FTP, databases)
-- Severity tiers: Critical, High, Medium, Low
-- NSE script escalation for known vulnerability indicators
+- Severity tiers: Critical, High, Medium, Low (shown as badges in Potentially Risky Ports and `[<SEV> RISK]` labels in PDF Per-Host Inventory)
+- NSE script escalation for confirmed port-level and host-level (`<hostscript>`) vulnerability findings (requiring affirmative evidence such as `VULNERABLE`, `LIKELY VULNERABLE`, or allowed anonymous FTP login)
 - End-of-Life (EOL) product version detection
-- Per-host risk scoring
 - Disclaimer: These are heuristic exposure indicators - not a vulnerability scanner. Verify findings with a dedicated scanner.
 
 ### Interactive Charts
@@ -70,16 +70,16 @@ A heuristic risk engine flags potentially exposed services:
 Visualize your scan data with theme-aware charts:
 - **Top 10 Services** - Most common services across your hosts
 - **Top 10 Open Ports** - Most frequently open port numbers
-- **MAC Vendors** - Hosts grouped by hardware vendor
+- **MAC Vendors** - Hosts grouped by hardware vendor (synced with the 0-open-port host toggle)
 - **Products** - Hosts grouped by detected product
 - Click any chart segment to filter your host inventory to matching results
 
 ### Data Export
 
-Export your analysis in multiple formats:
-- **JSON** - Complete parsed scan data
-- **CSV** - Tabular data for spreadsheets and further analysis
-- **PDF** - Printable report with scan summary, top ports, and risk findings
+Export your analysis in multiple formats with **Full Scan** or **Active Filter** scope:
+- **JSON** - Structured parsed scan data (omits per-host raw XML)
+- **CSV** - 14-column tabular data (including host-level script findings) with formula-injection protection
+- **PDF** - Printable report with scan summary, top ports, risk/EOL/hostscript findings, and Per-Host Inventory
 
 ### Themes & Accessibility
 
@@ -117,6 +117,6 @@ Works in all modern browsers:
 
 No plugins or extensions required to open and parse a scan.
 
-**Internet-dependent features:** Charts (Chart.js) and PDF export (jsPDF) are loaded from public CDNs. These work only when online; in offline or air-gapped environments charts render blank and PDF export is unavailable.
+**Internet-dependent features:** Charts (Chart.js) and PDF export (jsPDF) are loaded from public CDNs with Subresource Integrity (SRI) hashes, and `JetBrains Mono` is loaded from Google Fonts. Charts and PDF export work only when online; in offline or air-gapped environments charts render blank and PDF export shows an offline notice.
 
 Built as a lightweight, single-file alternative to heavier Nmap visualization tools.

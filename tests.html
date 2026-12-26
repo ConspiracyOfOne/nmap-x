@@ -44,7 +44,7 @@
           const reads = [];
           try {
             win.FileReader.prototype.readAsText = file => reads.push(file.name);
-            for (const target of [doc.getElementById('fileEmptyState'), doc.getElementById('dockFileInput'), doc.getElementById('dropZone'), doc.body]) {
+            for (const target of [doc.getElementById('fileEmptyState'), doc.getElementById('dockFileInput'), doc.body]) {
               const picker = target instanceof win.HTMLInputElement;
               reads.length = 0;
               let resetAfterEach = true;
@@ -67,14 +67,19 @@
             win.FileReader.prototype.readAsText = originalRead;
           }
 
-          // 1. Test CSS variable --support-error is defined
+          // 1. Test CSS variable --support-error is defined and external CDN scripts use SRI
           const supportError = win.getComputedStyle(doc.documentElement).getPropertyValue('--support-error').trim();
           assert('CSS --support-error is defined for destructive buttons', supportError === '#da1e28', `got "${supportError}"`);
+          const cdnScripts = Array.from(doc.querySelectorAll('script[src^="https://"]'));
+          assert('All external CDN scripts specify SRI integrity and crossorigin="anonymous"',
+            cdnScripts.length === 2 && cdnScripts.every(s => /^sha384-/.test(s.getAttribute('integrity') || '') && s.getAttribute('crossorigin') === 'anonymous'));
 
-          // 2. Test syntaxHighlightXml does not corrupt its own span attributes
-          const rawSample = '<host><status state="up"/><ports><port protocol="tcp" portid="80"><service name="http" product="nginx"/></port></ports></host>';
+          // 2. Test syntaxHighlightXml does not corrupt its own span attributes or split on '>' inside attribute values
+          const rawSample = '<host><status state="up"/><ports><port protocol="tcp" portid="80"><service name="http" product="nginx"/><script id="banner" output="a -> b"/></port></ports></host>';
           const highlighted = api.syntaxHighlightXml(rawSample);
           assert('syntaxHighlightXml does not match its own class attributes', !highlighted.includes('<span <span') && !highlighted.includes('>"xml-attr"</span>'), highlighted);
+          assert('syntaxHighlightXml keeps quoted attribute values containing > intact',
+            highlighted.includes('<span class="xml-attr">output</span>=<span class="xml-value">"a -&gt; b"</span><span class="xml-tag">/&gt;</span>'), highlighted);
           const tmp = doc.createElement('div');
           tmp.innerHTML = highlighted;
           assert('syntaxHighlightXml round-trips exact XML textContent', tmp.textContent === rawSample, `got "${tmp.textContent}"`);
@@ -83,6 +88,10 @@
           assert('isEol flags Apache httpd 2.4.41 (< 2.4.50)', !!api.isEol('Apache httpd', '2.4.41'));
           assert('isEol does not flag Apache httpd 2.4.50', api.isEol('Apache httpd', '2.4.50') === null);
           assert('isEol does not falsely flag Apache Tomcat 2.3', api.isEol('Apache Tomcat', '2.3.1') === null);
+          assert('isEol does not falsely flag Apache Coyote or ZooKeeper',
+            api.isEol('Apache Coyote JSP engine', '1.1') === null && api.isEol('Apache ZooKeeper', '3.4.0') === null);
+          assert('isEol does not falsely flag MariaDB wire-protocol banners as MySQL < 8.0',
+            api.isEol('MySQL', '5.5.5-10.6.12-MariaDB') === null && !!api.isEol('MySQL', '5.7.38'));
           assert('isEol flags nginx 1.18.0 (< 1.20)', !!api.isEol('nginx', '1.18.0'));
 
           // 4. Test evaluatePortRisk ignores closed/filtered ports
@@ -101,22 +110,34 @@
              tlsResult('VULNERABLE:', [{key:'state', value:'NOT VULNERABLE'}]), tlsResult('')]
             .every(result => scriptRisk(result).csvRisk === 'low'));
           assert('An explicit positive NSE state or anonymous FTP login confirms the finding',
-            [tlsResult('State: VULNERABLE'), tlsResult('', [{key:'state', value:'VULNERABLE'}]),
+            [tlsResult('State: VULNERABLE'), tlsResult('State: VULNERABLE (Exploitable)'), tlsResult('State: LIKELY VULNERABLE'),
+             tlsResult('', [{key:'state', value:'VULNERABLE'}]), tlsResult('', [{key:'state', value:'VULNERABLE (DoS)'}]),
              {id:'ftp-anon', output:'Anonymous FTP login allowed (FTP code 230)'}]
             .every(result => scriptRisk(result).hasCriticalScript) &&
             !scriptRisk({id:'ftp-anon', output:'Anonymous FTP login denied'}).hasCriticalScript);
 
-          const riskHost = (ip, ports) => '<host><address addrtype="ipv4" addr="' + ip + '"/><ports>' + ports + '</ports></host>';
+          const riskHost = (ip, ports, hostscript = '') => '<host><address addrtype="ipv4" addr="' + ip + '"/><ports>' + ports + '</ports>' + hostscript + '</host>';
           const riskPort = (num, output) => '<port protocol="tcp" portid="' + num + '"><state state="open"/><script id="ssl-heartbleed" output="' + output + '"/></port>';
+          const smbHostScript = '<hostscript><script id="smb-vuln-ms17-010" output="State: VULNERABLE (Exploitable)"><elem key="state">VULNERABLE (Exploitable)</elem><\/script></hostscript>';
           api.parseNmapXml('<nmaprun>' +
-            riskHost('192.0.2.1', riskPort(443, 'State: VULNERABLE') + riskPort(8443, 'Error')) +
+            riskHost('192.0.2.1', riskPort(443, 'State: VULNERABLE') + riskPort(8443, 'Error'), smbHostScript) +
             riskHost('192.0.2.1', riskPort(8443, 'VULNERABLE:')) +
-            riskHost('192.0.2.2', riskPort(443, 'State: NOT VULNERABLE') + riskPort(8443, 'Error')) + '</nmaprun>', 'nse.xml');
+            riskHost('192.0.2.2', riskPort(443, 'State: NOT VULNERABLE') + riskPort(8443, 'Error')) +
+            riskHost('192.0.2.3', '', smbHostScript) + '</nmaprun>', 'nse.xml');
           await wait(250);
           const findings = api.aggregateDatasetRisks(api.getData()).vulnPorts;
           assert('NSE summaries count only positive hosts, including a later positive on an unmapped port',
             ['443/tcp','8443/tcp'].every(key => findings.some(f => f.portKey === key && f.source === 'script' && f.sev === 'critical' && f.hosts === 1)) &&
             findings.some(f => f.portKey === '443/tcp' && f.source === 'port' && f.sev === 'low' && f.hosts === 2));
+          assert('Host-level SMB vulnerability script is aggregated across open-port and 0-open-port hosts',
+            findings.some(f => f.source === 'hostscript' && f.portKey === 'smb-vuln-ms17-010' && f.sev === 'critical' && f.hosts === 2));
+          const hostScriptRow = Array.from(doc.querySelectorAll('#vulnList .list-item')).find(el => el.textContent.includes('HOST') && el.textContent.includes('smb-vuln-ms17-010'));
+          if(hostScriptRow) hostScriptRow.click();
+          assert('Host-level SMB dashboard finding shows HOST badge and includes 0-open-port vulnerable hosts',
+            !!hostScriptRow && api.getVisibleIps().join(',') === '192.0.2.1,192.0.2.3', api.getVisibleIps().join(','));
+          const nseCsv = api.buildCsvString('full');
+          assert('CSV includes a 14-column host-level row for confirmed hostscript findings',
+            nseCsv.includes('"192.0.2.1","","","","","","","host","hostscript","","","smb-vuln-ms17-010","","critical"'), nseCsv);
           const scriptRow = Array.from(doc.querySelectorAll('#vulnList .list-item')).find(el => el.textContent.includes('8443'));
           if(scriptRow) scriptRow.click();
           assert('Script-only dashboard finding filters to the host with positive evidence',
@@ -134,11 +155,11 @@
           assert('buildFormattedText includes hostname, IP, and Apache 2.4.41 port rows',
             fmtReport.includes('Nmap scan report for web2.example.test (192.0.2.11)') && fmtReport.includes('Apache httpd 2.4.41'));
 
-          // 6. Test Risk severity badges rendered in #vulnList and Host Inventory headers
+          // 6. Test Risk severity badges rendered in #vulnList only (removed from Host Inventory headers)
           const vulnBadges = doc.querySelectorAll('#vulnList .risk-badge');
           assert('Severity badges are rendered in Potentially Risky Ports list', vulnBadges.length > 0, `count=${vulnBadges.length}`);
           const hostBadges = doc.querySelectorAll('#ipAccordion .accordion-button .risk-badge');
-          assert('Severity badges are rendered in Host Inventory headers', hostBadges.length > 0, `count=${hostBadges.length}`);
+          assert('Severity badges are not rendered in Host Inventory headers', hostBadges.length === 0, `count=${hostBadges.length}`);
 
           // 7. Test Apache 2.4.41 EOL is detected in example scan risks
           const aggRisks = api.aggregateDatasetRisks(data1);
@@ -197,6 +218,41 @@
           assert('Merged scan metrics count TCP and UDP open ports accurately',
             mData.metrics.uniqueOpenPorts === 4 && mData.metrics.tcpDistinctOpen === 3 && mData.metrics.udpDistinctOpen === 1);
 
+          // 9b. Test IPv6 MAC-first addressing, merged down/up deduplication, and intra-host duplicate port merge
+          const edgeParseXml = `<nmaprun>
+            <host><status state="down"/><address addr="10.9.0.1" addrtype="ipv4"/></host>
+            <host><status state="down"/><address addr="10.9.0.2" addrtype="ipv4"/></host>
+            <host><status state="down"/><address addr="10.9.0.2" addrtype="ipv4"/></host>
+            <host><status state="up"/><address addr="10.9.0.1" addrtype="ipv4"/><ports>
+              <port protocol="tcp" portid="80"><state state="closed"/></port>
+              <port protocol="tcp" portid="80"><state state="open"/><service name="http" product="nginx" version="1.24.0"/></port>
+            </ports></host>
+            <host><status state="up"/><address addr="11:22:33:44:55:66" addrtype="mac" vendor="IPv6Co"/><address addr="2001:DB8::1" addrtype="ipv6"/><ports>
+              <port protocol="tcp" portid="443"><state state="open"/><service name="https"/></port>
+            </ports></host>
+          </nmaprun>`;
+          api.parseNmapXml(edgeParseXml, 'edge.xml');
+          await wait(250);
+          const eData = api.getData();
+          assert('MAC-first IPv6 host is keyed by IPv6 address rather than MAC',
+            !!eData.ips['2001:DB8::1'] && !eData.ips['11:22:33:44:55:66'] && eData.ips['2001:DB8::1'].mac === '11:22:33:44:55:66');
+          assert('Merged down hosts are deduplicated and exclude hosts seen as up',
+            eData.hostsDown === 1 && eData.downHosts.join(',') === '10.9.0.2');
+          const mergedIntraPort = eData.ips['10.9.0.1'] && eData.ips['10.9.0.1'].ports.find(p => p.portKey === '80/tcp');
+          assert('Duplicate ports inside a single host merge service and version details',
+            !!mergedIntraPort && mergedIntraPort.state === 'open' && mergedIntraPort.product === 'nginx' && mergedIntraPort.version === '1.24.0');
+
+          const ipv6Search = doc.getElementById('searchInput');
+          ipv6Search.value = '2001:db8::1';
+          ipv6Search.dispatchEvent(new win.Event('input'));
+          await wait(350);
+          assert('Search matches IPv6 addresses case-insensitively', api.getVisibleIps().join(',') === '2001:DB8::1');
+          doc.getElementById('clearSearch').click();
+          await wait(50);
+
+          api.parseNmapXml(mergedXml, 'merged.xml');
+          await wait(250);
+
           // 10. Test CSV Export (14 columns, closed port has no risk, formula injection is escaped with leading single quote)
           const csvFull = api.buildCsvString('full');
           const csvLines = csvFull.split('\n');
@@ -232,6 +288,21 @@
           const jsonFullWhileFiltered = JSON.parse(api.buildJsonString('full'));
           assert('Full JSON export still includes all 2 hosts while filter is active',
             jsonFullWhileFiltered.hostCount === 2 && !!jsonFullWhileFiltered.ips['10.0.0.1']);
+
+          // Opening Export immediately after typing flushes pending search debounce
+          searchInput.value = '10.0.0.1';
+          searchInput.dispatchEvent(new win.Event('input'));
+          doc.getElementById('dockExportData').click();
+          assert('Opening Export flushes debounced search before computing filtered export scope',
+            api.getExportScope() === 'filtered' && api.getVisibleIps().join(',') === '10.0.0.1' &&
+            JSON.parse(api.buildJsonString('filtered')).hostCount === 1);
+          doc.getElementById('cancelExportBtn').click();
+
+          // Search should not match closed ports hidden from Host Inventory
+          searchInput.value = '23/tcp';
+          searchInput.dispatchEvent(new win.Event('input'));
+          await wait(350);
+          assert('Search ignores closed ports hidden from Host Inventory', api.getVisibleIps().length === 0, api.getVisibleIps().join(','));
 
           // Clear search
           doc.getElementById('clearSearch').click();
@@ -269,17 +340,61 @@
             assert('Service bar selects exactly the hosts with that service open',
               api.getVisibleIps().join(',') === '192.0.2.1,192.0.2.3');
             serviceChart.options.onClick(null, [{index: labels.indexOf('http')}]);
+            doc.getElementById('chartTabPorts').click();
+            assert('Top 10 Open Ports chart excludes closed and filtered-only ports',
+              serviceChart.data.labels.length === 3 &&
+              serviceChart.data.labels[0] === '80' &&
+              serviceChart.data.labels.includes('8080') &&
+              serviceChart.data.labels.includes('22') &&
+              !serviceChart.data.labels.includes('25'),
+              serviceChart.data.labels.join(','));
+
+            // Zero-open-port up host: hidden by default from Host Inventory and MAC Vendors, revealed in sync by toggle
+            const zeroOpenXml = `<nmaprun>
+              <host><status state="up"/><address addr="192.0.2.10" addrtype="ipv4"/><address addr="AA:00:00:00:00:01" addrtype="mac" vendor="OpenCo"/><ports>
+                <port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port>
+              </ports></host>
+              <host><status state="up"/><address addr="192.0.2.20" addrtype="ipv4"/><address addr="AA:00:00:00:00:02" addrtype="mac" vendor="FilteredCo"/><ports>
+                <extraports state="filtered" count="1000"/>
+              </ports><hostscript><script id="nbstat"><elem key="user">guest</elem><\/script></hostscript></host>
+            </nmaprun>`;
+            api.parseNmapXml(zeroOpenXml, 'zero-open.xml');
+            await wait(250);
+            doc.getElementById('chartTabVendors').click();
+            assert('Zero-open-port up host is hidden by default from Host Inventory and MAC Vendors chart',
+              api.getVisibleIps().join(',') === '192.0.2.10' && serviceChart.data.labels.join(',') === 'OpenCo',
+              `ips=${api.getVisibleIps().join(',')} vendors=${serviceChart.data.labels.join(',')}`);
+            const toggleEmptyBtn = doc.getElementById('toggleEmptyHostsBtn');
+            if(toggleEmptyBtn) toggleEmptyBtn.click();
+            assert('Toggling 0-open-port hosts reveals them in Host Inventory, filtered export, and MAC Vendors chart',
+              !!toggleEmptyBtn && api.getVisibleIps().join(',') === '192.0.2.10,192.0.2.20' &&
+              JSON.parse(api.buildJsonString('filtered')).hostCount === 2 &&
+              serviceChart.data.labels.includes('FilteredCo'));
+            const emptyHostBtn = Array.from(doc.querySelectorAll('#ipAccordion .accordion-button')).find(b => b.textContent.includes('192.0.2.20'));
+            if(emptyHostBtn) emptyHostBtn.click();
+            const emptyHostBody = emptyHostBtn && emptyHostBtn.closest('.accordion-item').querySelector('.accordion-body');
+            assert('Expanded 0-open-port host shows (no open ports), extraports, and hostscript <elem> output',
+              !!emptyHostBody && emptyHostBody.textContent.includes('(no open ports)') && emptyHostBody.textContent.includes('filtered') && emptyHostBody.textContent.includes('user: guest'));
           } finally {
             win.Chart = originalChart;
             api.parseNmapXml(mergedXml, 'merged.xml');
             await wait(250);
           }
 
-          // 13. Test Expand Ports from collapsed state builds host bodies and expands port detail rows
+          // 13. Test Expand Hosts/Ports state sync and Expand Ports from collapsed state
+          const firstHostBtn = doc.querySelector('#ipAccordion .accordion-button');
+          if(firstHostBtn) firstHostBtn.click();
+          const firstHostRows = doc.querySelectorAll('#ipAccordion .accordion-item:first-child .port-row');
+          firstHostRows.forEach(r => r.click());
+          assert('Expanding ports on only one host keeps bulk button as Expand ports while other hosts stay collapsed',
+            doc.getElementById('togglePortsBtn').textContent === 'Expand ports');
           doc.getElementById('togglePortsBtn').click();
           await wait(100);
           const expandedPortDetails = Array.from(doc.querySelectorAll('#ipAccordion .port-detail')).filter(d => d.style.display !== 'none');
-          assert('Expand ports button builds and expands port details even when hosts start collapsed', expandedPortDetails.length > 0);
+          assert('Expand ports button builds and expands port details across all hosts and flips labels',
+            expandedPortDetails.length > firstHostRows.length &&
+            doc.getElementById('togglePortsBtn').textContent === 'Collapse ports' &&
+            doc.getElementById('toggleHostsBtn').textContent === 'Collapse hosts');
           const firstDetailHtml = expandedPortDetails[0].innerHTML;
           assert('Port detail HTML omits blank Extra Info / OS Type rows when empty', !firstDetailHtml.includes('OS Type:</span>'));
 
@@ -291,6 +406,53 @@
           doc.getElementById('dockThemeToggle').click();
           const themeAfter2 = doc.documentElement.getAttribute('data-theme');
           assert('Theme toggle switches data-theme cleanly on Vendors and Products chart tabs', themeAfter1 !== themeAfter2);
+
+          // 15. Test removed dead DOM, PDF offline guard & hostscript PDF output, and Clear Data reset
+          assert('Hidden .controls proxy buttons and #dropZone are removed from DOM',
+            !doc.querySelector('.controls') && !doc.getElementById('dropZone') && !doc.getElementById('themeToggle'));
+
+          const pdfLines = [];
+          const origJspdf = win.jspdf;
+          try {
+            // Offline guard: should not append a duplicate <script> tag
+            win.jspdf = undefined;
+            const scriptsBefore = doc.querySelectorAll('script').length;
+            doc.getElementById('dockExportData').click();
+            doc.getElementById('exportModalPdf').click();
+            assert('Offline PDF export does not inject duplicate script tags',
+              doc.querySelectorAll('script').length === scriptsBefore);
+
+            // Mocked jsPDF: verify host-level NSE script appears in PDF summary and per-host inventory
+            api.parseNmapXml('<nmaprun>' + riskHost('192.0.2.5', riskPort(445, 'ok'), smbHostScript) + '</nmaprun>', 'pdf-hostscript.xml');
+            await wait(250);
+            let savedName = '';
+            win.jspdf = {
+              jsPDF: class {
+                setFontSize(){}
+                setFont(){}
+                addPage(){}
+                splitTextToSize(t){ return [String(t)]; }
+                text(t){ pdfLines.push(String(t)); }
+                save(name){ savedName = name; }
+              }
+            };
+            doc.getElementById('dockExportData').click();
+            doc.getElementById('exportModalPdf').click();
+            await wait(160);
+            assert('PDF export includes host-level SMB script in findings and Per-Host Inventory',
+              savedName === 'pdf-hostscript_report.pdf' &&
+              pdfLines.some(l => l.includes('CRITICAL - Host (smb-vuln-ms17-010)')) &&
+              pdfLines.some(l => l.includes('HOST  hostscript') && l.includes('smb-vuln-ms17-010')),
+              pdfLines.join(' | '));
+          } finally {
+            win.jspdf = origJspdf;
+          }
+
+          api.setExportScope('filtered');
+          doc.getElementById('dockClearData').click();
+          doc.getElementById('confirmClearBtn').click();
+          assert('Clear Data resets scan data and exportScope back to full',
+            api.getData().hostCount === 0 && api.getExportScope() === 'full');
 
         } catch (err) {
           failed++;

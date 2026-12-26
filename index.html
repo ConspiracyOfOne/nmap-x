@@ -12,7 +12,7 @@
 <link rel="manifest" href="https://raw.githubusercontent.com/ConspiracyOfOne/nmap-x/refs/heads/main/img/favicon/site.webmanifest" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 
 <style>
     /* Nmap-X modern slate theme */
@@ -27,7 +27,7 @@
       --accent:#f1c21b;      /* amber-400 */
       --border:#475569;      /* slate-600 */
       --support-error:#da1e28;
-      font-family: 'JetBrains Mono', 'Google Sans', 'Fira Sans', 'Open Sans', sans-serif;
+      font-family: 'JetBrains Mono', monospace, sans-serif;
       font-size:14px;
     }
 
@@ -38,14 +38,10 @@
     .app-banner{position:relative;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;background:var(--layer);border:1px solid var(--border);border-radius:8px}
     .banner-brand{display:flex;flex-direction:column;gap:4px}
     .banner-brand h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-0.02em}
-    .brand{display:flex;flex-direction:column;gap:4px;text-align:center;align-items:center}
     h1{margin:0;font-size:18px}
     .subtitle{color:var(--text-02);font-size:12.5px}
 
-    .controls{display:flex;gap:8px;align-items:center}
-    .bx--btn{border-radius:6px;transition:background 150ms ease;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit}
     input[type=file]{display:none}
-    label.file-btn{cursor:pointer;transition:background 150ms ease}
 
     /* Empty state upload button — primary action, clean/minimal */
     .btn-upload{
@@ -94,7 +90,6 @@
     .list-item.active{outline:2px solid rgba(15,98,254,0.14);background:var(--layer-2)}
 
     .port-badge{background:var(--interactive);color:white;padding:4px 8px;font-weight:700;border-radius:4px}
-    .svc-pill{background:rgba(15,98,254,0.08);color:var(--interactive);padding:4px 8px;border-radius:4px;font-size:13px}
 
     /* IP inventory (accordion) — clean/minimal */
     #ipAccordion{max-height:78vh;overflow:auto}
@@ -127,9 +122,8 @@
   .accordion-left{display:flex;align-items:center;gap:12px;flex:1}
   .accordion-right{display:flex;align-items:center;gap:8px}
   
-  /* Make Copy and View buttons EXACTLY the same size, no rounded edges */
-  .accordion-actions .btn-ghost,
-  .accordion-actions .bx--btn{
+  /* Make Copy and View buttons EXACTLY the same size */
+  .accordion-actions .btn-ghost{
     padding:8px 12px;
     font-size:13px;
     border-radius:6px;
@@ -141,15 +135,11 @@
     cursor:pointer;
     transition:background 120ms ease;
   }
-  .accordion-actions .btn-ghost:hover,
-  .accordion-actions .bx--btn:hover{
+  .accordion-actions .btn-ghost:hover{
     background:var(--layer-2);
   }
 
-  /* Slightly more breathing room between ports entries in lists */
-  .list-item{padding:10px}
-
-  /* Custom sleeker scrollbar - no rounded edges */
+  /* Custom sleeker scrollbar */
   /* WebKit */
   ::-webkit-scrollbar{height:10px;width:10px}
   ::-webkit-scrollbar-track{background:transparent}
@@ -163,30 +153,9 @@
   [data-theme="light"] ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(0,0,0,0.3),rgba(0,0,0,0.15))}
   [data-theme="light"] *{scrollbar-color: rgba(0,0,0,0.2) transparent}
 
-    /* Controls and search */
-    .search{margin-top:8px}
-    .search input{width:100%;padding:8px;border:1px solid var(--border);background:var(--layer-2);color:var(--text-01);border-radius:6px}
-    .search input:focus{outline:2px solid rgba(15,98,254,0.12);border-radius:6px}
-
-    /* Chart */
-    .chart-card{background:var(--layer-2);border:1px solid var(--border);padding:10px;margin-top:10px;}
-
     /* Buttons */
     .btn-ghost{font-family:inherit;background:transparent;border:1px solid var(--border);color:var(--text-01);padding:6px 10px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
     .btn-ghost:hover{background:var(--layer-2)}
-
-    .github-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border:1px solid var(--border);background:transparent;color:var(--text-01);cursor:pointer;text-decoration:none;border-radius:6px;min-width:40px;height:36px;transition:background 150ms ease,border-color 150ms ease}
-    .github-link svg{width:18px;height:18px;fill:currentColor}
-    .github-link:hover{background:var(--layer-2)}
-
-    /* Overflow menu for small screens */
-    .overflow-menu{position:relative;display:none}
-    .overflow-toggle{display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid var(--border);background:transparent;color:var(--text-01);cursor:pointer;border-radius:6px;transition:background 150ms ease,border-color 150ms ease}
-    .overflow-toggle:hover{background:var(--layer-2)}
-    .overflow-toggle svg{width:20px;height:20px;fill:currentColor}
-    .overflow-dropdown{display:none;position:absolute;top:calc(100% + 4px);right:0;background:var(--layer);border:1px solid var(--border);padding:8px;min-width:180px;z-index:1000;box-shadow:0 8px 24px rgba(0,0,0,0.5)}
-    .overflow-dropdown.active{display:flex;flex-direction:column;gap:6px}
-    .overflow-dropdown .bx--btn, .overflow-dropdown .github-link{width:100%;justify-content:flex-start}
 
     /* Table scroll indicator */
     .table-wrapper{position:relative;overflow:hidden}
@@ -195,7 +164,7 @@
 
     /* Small utilities */
     .small-muted{color:var(--text-02);font-size:13px}
-    .mono{font-family: 'JetBrains Mono', 'Google Sans', 'Fira Sans', 'Open Sans', sans-serif}
+    .mono{font-family: 'JetBrains Mono', monospace, sans-serif}
 
     /* Port detail blocks — distinct background from port row, visible in both themes */
     .port-details{padding:10px 12px;font-size:12px;line-height:1.6;color:var(--text-02);background:rgba(255,255,255,0.05);border-top:1px solid rgba(255,255,255,0.08);border-radius:0 0 6px 6px;margin-top:6px}
@@ -205,7 +174,7 @@
     .port-details .detail-line:last-child{border-bottom:none}
     .port-details .detail-label{font-weight:600;color:var(--text-01)}
     .port-details .detail-script{margin-top:10px}
-    .port-details .detail-script-output{margin:4px 0 0;white-space:pre-wrap;font-family: 'JetBrains Mono', 'Google Sans', 'Fira Sans', 'Open Sans', sans-serif;font-size:11px;color:var(--text-02);background:var(--layer);padding:6px 8px;border-left:2px solid var(--border)}
+    .port-details .detail-script-output{margin:4px 0 0;white-space:pre-wrap;font-family: 'JetBrains Mono', monospace, sans-serif;font-size:11px;color:var(--text-02);background:var(--layer);padding:6px 8px;border-left:2px solid var(--border)}
 
     /* Action toolbar (below the banner) */
     .action-toolbar{
@@ -315,55 +284,22 @@
     @media (max-width:640px){
       .dock-btn-text{display:none}
       .dock-btn{min-width:44px;padding:10px}
-      .dock-mobile-only{display:flex}
     }
     @media (min-width:641px){
       .dock-btn{padding:10px 16px}
-      .dock-mobile-only{display:none}
     }
 
-    /* Floating GitHub Icon */
-    .floating-github{
-      width:48px;
-      height:48px;
-      background:var(--interactive);
-      color:#ffffff;
-      border:1px solid var(--border);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      cursor:pointer;
-      transition:background 200ms ease;
-      text-decoration:none;
-    }
-    .floating-github:hover{
-      background:rgba(15,98,254,0.9);
-    }
-    .floating-github svg{
-      width:28px;
-      height:28px;
-      fill:currentColor;
-    }
-
-    /* === NEW ENHANCEMENTS === */
-    
     /* Loading & Empty States — clean/minimal */
     .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:72px 24px;text-align:center;min-height:420px}
     .empty-state-icon{width:64px;height:64px;margin-bottom:24px;opacity:0.45}
     .empty-state h3{margin:0 0 14px 0;font-size:20px;color:var(--text-01);font-weight:600}
     .empty-state p{margin:0 0 24px 0;color:var(--text-02);max-width:460px;line-height:1.5}
-    .skeleton{background:var(--layer-2);border-radius:4px;height:16px;animation:none}
     .loading-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(22,22,22,0.85);display:none;align-items:center;justify-content:center;z-index:10000;backdrop-filter:blur(6px)}
     .loading-overlay.active{display:flex}
     .loading-content{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
     .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--interactive);border-radius:50%;animation:spin 0.8s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
 
-    /* Theme Toggle */
-    .theme-toggle{display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text-01);cursor:pointer;border-radius:6px;transition:background 150ms ease,border-color 150ms ease}
-    .theme-toggle:hover{background:var(--layer-2)}
-    .theme-toggle svg{width:16px;height:16px;fill:currentColor}
-    
     /* Light mode variables */
     [data-theme="light"]{
       --bg:#f8fafc;          /* slate-50 */
@@ -377,12 +313,10 @@
     }
     
     /* Light mode specific fixes */
-    [data-theme="light"] .subtitle a,
-    [data-theme="light"] .social-links a{
+    [data-theme="light"] .subtitle a{
       color:#2563eb;
     }
-    [data-theme="light"] .subtitle a:hover,
-    [data-theme="light"] .social-links a:hover{
+    [data-theme="light"] .subtitle a:hover{
       color:#1d4ed8;
       text-decoration:underline;
     }
@@ -390,22 +324,13 @@
       color:#2563eb;
       font-weight:600;
     }
-    [data-theme="light"] .svc-pill{
-      background:#2563eb;
-      color:#ffffff;
-    }
 
     /* Port State Colors */
     .port-state-open{color:#42be65;font-weight:600}
     .port-state-filtered{color:#f1c21b;font-weight:600}
     .port-state-closed{color:#da1e28;font-weight:600}
-    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.7}}
 
-    /* Risk severity */
-    .risk-critical{color:#da1e28;font-weight:700}
-    .risk-high{color:#ff832b;font-weight:600}
-    .risk-medium{color:#f1c21b;font-weight:600}
-    .risk-low{color:#42be65;font-weight:600}
+    /* Risk severity badges */
     .risk-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;font-size:11px;font-weight:700;border-radius:4px;color:#fff}
     .risk-badge.critical{background:#da1e28}
     .risk-badge.high{background:#ff832b}
@@ -417,26 +342,12 @@
     .shortcuts-modal.active{display:block}
     .shortcuts-modal h3{margin:0 0 16px 0}
     .shortcut-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--border)}
-    .shortcut-key{background:var(--layer-2);padding:4px 8px;border:1px solid var(--border);font-family:'JetBrains Mono', 'Google Sans', 'Fira Sans', 'Open Sans', sans-serif;font-size:12px}
-
-    /* Tooltips */
-    .tooltip{position:relative;cursor:help}
-    .tooltip::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.9);color:white;padding:6px 10px;font-size:12px;white-space:nowrap;border-radius:6px;opacity:0;pointer-events:none;transition:opacity 200ms ease;z-index:1000}
-    .tooltip:hover::after{opacity:1}
-
-    /* Drag & Drop Zone */
-    .drop-zone{border:2px dashed var(--border);padding:40px;text-align:center;cursor:pointer;background:rgba(15,98,254,0.02);border-radius:8px}
-    .drop-zone:hover,.drop-zone.drag-over{border-color:var(--interactive);background:rgba(15,98,254,0.06)}
-    .drop-zone-icon{width:40px;height:40px;margin:0 auto 12px;opacity:0.45}
+    .shortcut-key{background:var(--layer-2);padding:4px 8px;border:1px solid var(--border);font-family:'JetBrains Mono', monospace, sans-serif;font-size:12px}
 
     /* File Info Banner */
     .file-info{display:none;gap:18px;align-items:center;font-size:12px;color:var(--text-02);flex-wrap:wrap}
     .file-info.active{display:flex}
     .file-info-name{font-weight:600;color:var(--text-01)}
-
-    /* Vulnerability Badge */
-    .vuln-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;background:#da1e28;color:white;font-size:11px;font-weight:700;border-radius:4px}
-    .vuln-badge svg{width:12px;height:12px;fill:currentColor}
 
     /* Count-up animation */
     @keyframes countUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
@@ -453,36 +364,20 @@
       .container{margin:18px auto;padding-top:1em;max-width:calc(100% - 36px)}
       .summary-row{grid-template-columns:repeat(2, 1fr)}
       .summary-grid{grid-template-columns:1fr}
-      .chart-card{margin-top:12px}
-      /* header maintains grid layout but smaller */
-      header{grid-template-columns:40px 1fr 40px;gap:10px;padding:12px}
-      .brand{gap:4px}
-      .logo{width:40px;height:40px}
-      .floating-github{width:40px;height:40px}
-      .floating-github svg{width:24px;height:24px}
-      .controls{margin-top:0;flex-wrap:wrap;justify-content:flex-start;gap:8px;width:100%}
-      .controls .bx--btn, .controls .github-link, .controls .btn-ghost, .controls label.file-btn{padding:6px 10px;min-width:unset;font-size:13px}
-      .overflow-menu{display:none} /* no hamburger on tablet */
-      /* make panels breathe less on smaller screens */
+      .app-banner{gap:10px;padding:12px}
       .panel{padding:10px}
       h1{font-size:16px}
       .data-table th,.data-table td{padding:8px 6px;font-size:12px}
-      .accordion-actions .btn-ghost, .accordion-actions .bx--btn{min-width:70px;padding:6px 8px}
-      /* allow table to scroll horizontally on narrow screens */
+      .accordion-actions .btn-ghost{min-width:70px;padding:6px 8px}
       .data-table{display:block;overflow:auto;white-space:nowrap}
       .modal-content{width:95vw}
     }
 
     @media (max-width:640px){
       .container{margin:12px auto;padding-top:1em;max-width:calc(100% - 24px)}
-      /* Mobile header - smaller 3-column grid */
       .summary-row{grid-template-columns:repeat(2, 1fr)}
-      header{grid-template-columns:36px 1fr 36px;gap:8px;padding:10px}
-      .brand{gap:2px}
+      .app-banner{gap:8px;padding:10px}
       .subtitle{font-size:11px}
-      .logo{width:36px;height:36px;font-size:16px}
-      .floating-github{width:36px;height:36px}
-      .floating-github svg{width:20px;height:20px}
       h1{font-size:15px}
       .panel{padding:8px;overflow-x:auto}
       .list-item{padding:8px}
@@ -492,8 +387,7 @@
       .modal-body{padding:12px}
       .modal-body pre{font-size:12px}
       .accordion-button{padding:10px}
-      .accordion-actions .btn-ghost, .accordion-actions .bx--btn{min-width:64px;padding:6px 6px;font-size:12px}
-      /* Mobile search area - make more compact */
+      .accordion-actions .btn-ghost{min-width:64px;padding:6px 6px;font-size:12px}
       #searchInput{font-size:12px;padding:6px !important}
       #copyIPs{font-size:12px;padding:6px 8px !important;white-space:nowrap}
     }
@@ -557,7 +451,7 @@
   border:1px solid var(--border);
   border-radius:8px;
   overflow:auto;
-  font-family:'JetBrains Mono', 'Google Sans', 'Fira Sans', 'Open Sans', sans-serif;
+  font-family:'JetBrains Mono', monospace, sans-serif;
   font-size:12.5px;
   line-height:1.6;
   color:var(--text-01);
@@ -589,7 +483,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         --text-02:#475569;
         --border:#cbd5e1;
       }
-      .action-toolbar, .controls, .drop-zone, .modal-overlay, .export-modal, .shortcuts-modal, .loading-overlay { display: none !important; }
+      .action-toolbar, .modal-overlay, .export-modal, .shortcuts-modal, .loading-overlay { display: none !important; }
       body, html { background: #fff !important; color: #000 !important; height: auto !important; }
       .container { max-width: 100%; margin: 0; padding: 0; }
       .panel { border: 1px solid #ccc; break-inside: avoid; background: #fff !important; }
@@ -614,17 +508,6 @@ html[data-theme="light"] a { color: var(--text-01); }
       <div id="fileInfo" class="file-info">
         <span class="file-info-name" id="fileName"></span>
         <span id="scanDate"></span>
-      </div>
-
-      <div class="controls" aria-hidden="true" style="display:none">
-        <!-- Hidden programmatic trigger hooks -->
-        <button id="loadExample" tabindex="-1"></button>
-        <button id="exportJson" tabindex="-1"></button>
-        <button id="exportCsv" tabindex="-1"></button>
-        <button id="exportPdf" tabindex="-1"></button>
-        <button id="clearData" tabindex="-1"></button>
-        <button id="themeToggle" class="theme-toggle" tabindex="-1" aria-label="Toggle theme"></button>
-        <button id="keyboardHelp" class="btn-ghost" tabindex="-1" aria-label="Keyboard shortcuts"></button>
       </div>
     </header>
 
@@ -665,15 +548,6 @@ html[data-theme="light"] a { color: var(--text-01); }
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <span class="dock-btn-text">Help</span>
       </button>
-    </div>
-
-    <!-- Drag & Drop Zone (shown when empty) -->
-    <div id="dropZone" class="drop-zone" style="display:none">
-      <svg class="drop-zone-icon" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
-      </svg>
-      <h3>Drop Nmap XML file here</h3>
-      <p class="small-muted">or use "Load Scan" button below</p>
     </div>
 
     <!-- Empty State -->
@@ -788,6 +662,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         <div id="filterChip" class="small-muted" style="margin-bottom:8px;display:none"></div>
         <div id="portFilterChips" style="margin-bottom:8px;display:none"></div>
         <div id="searchResults" class="small-muted" style="margin-bottom:8px;display:none"></div>
+        <div id="emptyHostsNotice" class="small-muted" style="margin-bottom:8px;display:none"></div>
         <div id="ipAccordion" class="accordion"></div>
       </section>
     </div>
@@ -904,10 +779,10 @@ html[data-theme="light"] a { color: var(--text-01); }
   <div id="ariaLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   
   <!-- jsPDF for PDF export -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <script>
   /* Production JS: robust parsing, edge-case handling, and UI wiring */
@@ -959,16 +834,16 @@ html[data-theme="light"] a { color: var(--text-01); }
      * @property {PortEntry[]} ports
      * @property {{state:string,count:number,reasons:{reason:string,count:number}[]}[]} extraports
      * @property {{name:string,accuracy:string,classes:Object[]}[]} os
-     * @property {{id:string,output:string}[]} scripts
+     * @property {{id:string,output:string,elems:{key:string,value:string}[]}[]} scripts
      * @property {string} raw
      *
      * @typedef {Object} RiskFinding
      * @property {'critical'|'high'|'medium'|'low'} severity
      * @property {string} label
      * @property {string} note
-     * @property {number} port
+     * @property {number|null} port
      * @property {string} portKey
-     * @property {'port'|'version'|'script'} source
+     * @property {'port'|'version'|'script'|'hostscript'} source
      *
      * @typedef {Object} PortAggregate
      * @property {string} portKey
@@ -997,8 +872,10 @@ html[data-theme="light"] a { color: var(--text-01); }
      * @property {number} services
      * @property {number} tcpRecords
      * @property {number} tcpDistinct
+     * @property {number} tcpDistinctOpen
      * @property {number} udpRecords
      * @property {number} udpDistinct
+     * @property {number} udpDistinctOpen
      */
 
     // Debug logging — flip to true to trace UI wiring
@@ -1017,18 +894,12 @@ html[data-theme="light"] a { color: var(--text-01); }
     let inventorySortKey = 'ip';
     let ACTIVE_PORT_KEYS = new Set();
     let showAllPorts = false;
+    let showEmptyHosts = false;
     let exportScope = 'full';
     let currentRawXml = '';
     // ============================================================================
     // ELEMENT REFERENCES - Query all DOM elements needed for the application
     // ============================================================================
-    const loadExample = document.getElementById('loadExample');
-    const exportJson = document.getElementById('exportJson');
-    const exportCsv = document.getElementById('exportCsv');
-    const exportPdf = document.getElementById('exportPdf');
-    const clearData = document.getElementById('clearData');
-    const themeToggle = document.getElementById('themeToggle');
-    const keyboardHelp = document.getElementById('keyboardHelp');
     const servicesChartCanvas = document.getElementById('servicesChartCanvas');
     const ipAccordion = document.getElementById('ipAccordion');
     const searchInput = document.getElementById('searchInput');
@@ -1042,13 +913,6 @@ html[data-theme="light"] a { color: var(--text-01); }
     const chartTabProducts = document.getElementById('chartTabProducts');
     const chartTitle = document.getElementById('chartTitle');
 
-    // Debug: Log if critical buttons are found
-    log('ðŸ” Button Check:', {
-      loadExample: !!loadExample,
-      exportJson: !!exportJson,
-      themeToggle: !!themeToggle,
-      keyboardHelp: !!keyboardHelp
-    });
     const statHosts = document.getElementById('statHosts');
     const statOpenPorts = document.getElementById('statOpenPorts');
     const statTcp = document.getElementById('statTcp');
@@ -1057,7 +921,6 @@ html[data-theme="light"] a { color: var(--text-01); }
     const toggleClosedPorts = document.getElementById('toggleClosedPorts');
     const emptyState = document.getElementById('emptyState');
     const mainContent = document.getElementById('mainContent');
-    const dropZone = document.getElementById('dropZone');
     const fileInfo = document.getElementById('fileInfo');
     const fileName = document.getElementById('fileName');
     const scanDate = document.getElementById('scanDate');
@@ -1107,17 +970,18 @@ html[data-theme="light"] a { color: var(--text-01); }
     const EOL_RULES = [
       {product:'nginx',        minMajor:1, minMinor:20, minPatch:0,  note:'nginx < 1.20 is EOL'},
       {product:'OpenSSH',      minMajor:8, minMinor:0,  minPatch:0,  note:'OpenSSH < 8.0 is EOL'},
-      {product:'Apache httpd', minMajor:2, minMinor:4,  minPatch:50, matchAlt:'apache', exclude:'tomcat', note:'Apache httpd < 2.4.50 has known CVEs'},
-      {product:'MySQL',        minMajor:8, minMinor:0,  minPatch:0,  note:'MySQL < 8.0 is EOL'},
+      {product:'Apache httpd', minMajor:2, minMinor:4,  minPatch:50, note:'Apache httpd < 2.4.50 has known CVEs'},
+      {product:'MySQL',        minMajor:8, minMinor:0,  minPatch:0,  excludeVersion:'mariadb', note:'MySQL < 8.0 is EOL'},
       {product:'PostgreSQL',   minMajor:12,minMinor:0,  minPatch:0,  note:'PostgreSQL < 12 is EOL'},
       {product:'Redis',        minMajor:6, minMinor:2,  minPatch:0,  note:'Redis < 6.2 is EOL'}
     ];
     function isEol(product, version){
       if(!product || !version) return null;
       const pLower = String(product).toLowerCase();
+      const vLower = String(version).toLowerCase();
       const rule = EOL_RULES.find(r => {
-        if(r.exclude && pLower.includes(r.exclude)) return false;
-        return pLower.includes(r.product.toLowerCase()) || (r.matchAlt && pLower.includes(r.matchAlt));
+        if(r.excludeVersion && vLower.includes(r.excludeVersion)) return false;
+        return pLower.includes(r.product.toLowerCase());
       });
       if(!rule) return null;
       const m = String(version).match(/^(\d+)\.(\d+)(?:\.(\d+))?/);
@@ -1403,12 +1267,12 @@ html[data-theme="light"] a { color: var(--text-01); }
     });
 
     function syntaxHighlightXml(xml){
-      // Single-pass XML syntax highlighting so generated <span class="..."> attributes are never re-matched
+      // Single-pass XML syntax highlighting; consume quoted attribute values intact so '>' inside values never splits a tag
       const escaped = String(xml || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
-      return escaped.replace(/(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?[\w:-]+)([\s\S]*?)(\/?&gt;)/g, (m, comment, tagOpen, attrs, tagClose) => {
+      return escaped.replace(/(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?[\w:-]+)((?:"[^"]*"|'[^']*'|&(?!(?:lt|gt);)|[^"&'])*?)(\/?&gt;)/g, (m, comment, tagOpen, attrs, tagClose) => {
         if(comment) return `<span class="xml-comment">${comment}</span>`;
         const highlightedAttrs = attrs.replace(/([\w:-]+)=("[^"]*"|'[^']*')/g, '<span class="xml-attr">$1</span>=<span class="xml-value">$2</span>');
         return `<span class="xml-tag">${tagOpen}</span>${highlightedAttrs}<span class="xml-tag">${tagClose}</span>`;
@@ -1426,11 +1290,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     });
 
     // Shortcuts modal
-    keyboardHelp.addEventListener('click', ()=> openModalEl(shortcutsModal, closeShortcuts));
     closeShortcuts.addEventListener('click', ()=> closeModalEl(shortcutsModal));
-
-    // Theme toggle
-    themeToggle.addEventListener('click', toggleTheme);
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e)=> {
@@ -1448,7 +1308,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       }
       if(e.ctrlKey && e.key === 'l'){
         e.preventDefault();
-        loadExample.click();
+        loadExampleScan();
       }
       if(e.ctrlKey && e.key === 'k'){
         e.preventDefault();
@@ -1462,6 +1322,8 @@ html[data-theme="light"] a { color: var(--text-01); }
       if(toggleClosedPorts) toggleClosedPorts.innerHTML = showClosedPorts ? icon + ' Hide Closed' : icon + ' Show Closed';
     }
     function reset(){ 
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
       DATA={ips:{},ports:{},services:{},hostCount:0,hostsDown:0,downHosts:[],extraports:{},scanInfo:{},metrics:null,portNumbers:{}}; 
       ACTIVE_FILTER={type:null,key:null}; 
       VISIBLE_IPS=[];
@@ -1471,10 +1333,18 @@ html[data-theme="light"] a { color: var(--text-01); }
       inventorySortKey='ip';
       if(inventorySort) inventorySort.value='ip';
       showAllPorts=false;
+      showEmptyHosts=false;
       showClosedPorts=false;
+      exportScope='full';
+      currentRawXml='';
       syncClosedPortsLabel();
       if(searchInput) searchInput.value = '';
       if(searchResults) searchResults.style.display = 'none';
+      if(filterChip){ filterChip.style.display = 'none'; filterChip.innerHTML = ''; }
+      const pfc = document.getElementById('portFilterChips');
+      if(pfc){ pfc.style.display = 'none'; pfc.innerHTML = ''; }
+      const emptyHostsNotice = document.getElementById('emptyHostsNotice');
+      if(emptyHostsNotice){ emptyHostsNotice.style.display = 'none'; emptyHostsNotice.innerHTML = ''; }
       if(clearSearch) clearSearch.style.display = 'none';
       if(activeChart){ activeChart.destroy(); activeChart=null; }
       const portsTableBody = document.getElementById('portsTableBody');
@@ -1491,9 +1361,8 @@ html[data-theme="light"] a { color: var(--text-01); }
       mainContent.style.display = 'none';
       fileInfo.classList.remove('active');
       vulnSection.style.display = 'none';
-      clearData.style.display = 'none';
-      if(dropZone) dropZone.style.display = 'none';
       document.getElementById('dockClearData').style.display = 'none';
+      currentFileName = '';
       syncToggleLabels();
     }
 
@@ -1635,22 +1504,73 @@ html[data-theme="light"] a { color: var(--text-01); }
             };
           }
 
+          function mergePort(targetPorts, portMap, parsed){
+            const existingPort = portMap.get(parsed.portKey);
+            if(!existingPort){
+              targetPorts.push(parsed);
+              portMap.set(parsed.portKey, parsed);
+              return;
+            }
+            if(parsed.scripts && parsed.scripts.length){
+              parsed.scripts.forEach(s => {
+                const index = existingPort.scripts.findIndex(prior => prior.id === s.id);
+                if(index === -1) existingPort.scripts.push(s);
+                else if(scriptConfirmsRisk(s) && !scriptConfirmsRisk(existingPort.scripts[index])) existingPort.scripts[index] = s;
+              });
+            }
+            if(parsed.svc && parsed.svc !== '(unknown)' && (!existingPort.svc || existingPort.svc === '(unknown)')) existingPort.svc = parsed.svc;
+            if(parsed.product && !existingPort.product) existingPort.product = parsed.product;
+            if(parsed.version && !existingPort.version) existingPort.version = parsed.version;
+            if(parsed.extrainfo && !existingPort.extrainfo) existingPort.extrainfo = parsed.extrainfo;
+            if(parsed.ostype && !existingPort.ostype) existingPort.ostype = parsed.ostype;
+            if(parsed.method && !existingPort.method) existingPort.method = parsed.method;
+            if(parsed.conf && !existingPort.conf) existingPort.conf = parsed.conf;
+            if(parsed.tunnel && !existingPort.tunnel) existingPort.tunnel = parsed.tunnel;
+            if(parsed.svcProto && !existingPort.svcProto) existingPort.svcProto = parsed.svcProto;
+            if(parsed.rpcnum && !existingPort.rpcnum) existingPort.rpcnum = parsed.rpcnum;
+            if(parsed.lowver && !existingPort.lowver) existingPort.lowver = parsed.lowver;
+            if(parsed.highver && !existingPort.highver) existingPort.highver = parsed.highver;
+            if(parsed.hostname && !existingPort.hostname) existingPort.hostname = parsed.hostname;
+            if(parsed.devicetype && !existingPort.devicetype) existingPort.devicetype = parsed.devicetype;
+            if(parsed.servicefp && !existingPort.servicefp) existingPort.servicefp = parsed.servicefp;
+            if(parsed.owner && !existingPort.owner) existingPort.owner = parsed.owner;
+            // Prefer 'open' state over closed/filtered
+            if(parsed.state === 'open' && existingPort.state !== 'open'){
+              existingPort.state = parsed.state;
+              if(parsed.reason) existingPort.reason = parsed.reason;
+              if(parsed.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
+            } else {
+              if(parsed.reason && !existingPort.reason) existingPort.reason = parsed.reason;
+              if(parsed.reasonTtl && !existingPort.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
+            }
+            if(parsed.cpe && parsed.cpe.length){
+              if(!existingPort.cpe) existingPort.cpe = [];
+              const existingCpes = new Set(existingPort.cpe);
+              parsed.cpe.forEach(c => { if(!existingCpes.has(c)) existingPort.cpe.push(c); });
+            }
+            const svcFull = [existingPort.svc, existingPort.product, existingPort.version].filter(Boolean).join(' | ');
+            existingPort.svcKey = svcFull || existingPort.svc;
+          }
+
           const hostEls = Array.from(doc.querySelectorAll('host'));
           const hostPortMaps = new Map();
+          const downHostSet = new Set();
 
           hostEls.forEach(h => {
             const addrEls = Array.from(h.querySelectorAll('address'));
             if(addrEls.length === 0) return;
-            const ipElV4 = addrEls.find(a => a.getAttribute('addrtype') === 'ipv4');
-            const ip = (ipElV4 && ipElV4.getAttribute('addr')) || addrEls[0].getAttribute('addr');
+            const ipEl = addrEls.find(a => a.getAttribute('addrtype') === 'ipv4')
+              || addrEls.find(a => a.getAttribute('addrtype') === 'ipv6')
+              || addrEls[0];
+            const ip = ipEl && ipEl.getAttribute('addr');
             if(!ip) return;
 
             const status = h.querySelector('status')?.getAttribute('state') || 'up';
             if(status === 'down'){
-              next.hostsDown += 1;
-              next.downHosts.push(ip);
+              if(!next.ips[ip]) downHostSet.add(ip);
               return;
             }
+            downHostSet.delete(ip);
 
             const hostnames = Array.from(h.querySelectorAll('hostnames > hostname')).map(n => n.getAttribute('name')).filter(Boolean);
             const portEls = Array.from(h.querySelectorAll('port'));
@@ -1659,143 +1579,57 @@ html[data-theme="light"] a { color: var(--text-01); }
             const hostScripts = Array.from(h.querySelectorAll('hostscript > script'));
             const macAddr = addrEls.find(a => a.getAttribute('addrtype') === 'mac');
 
-            // --- merge into an existing host entry ---
-            if(next.ips[ip]){
-              const existing = next.ips[ip];
-              const portMap = hostPortMaps.get(ip);
-              hostnames.forEach(n => { if(!existing.hostnames.includes(n)) existing.hostnames.push(n); });
-              if(!existing.mac && macAddr) existing.mac = macAddr.getAttribute('addr');
-              if(!existing.vendor && macAddr) existing.vendor = macAddr.getAttribute('vendor') || null;
-              existing.raw += '\n' + h.outerHTML;
-              const existingOsNames = new Set(existing.os.map(o => o.name));
-              osMatches.forEach(m => {
-                const name = m.getAttribute('name');
-                if(!existingOsNames.has(name)){
-                  existingOsNames.add(name);
-                  existing.os.push({
-                    name,
-                    accuracy: m.getAttribute('accuracy'),
-                    classes: Array.from(m.querySelectorAll('osclass')).map(c => ({
-                      family: c.getAttribute('osfamily'),
-                      gen: c.getAttribute('osgen'),
-                      type: c.getAttribute('type'),
-                      vendor: c.getAttribute('vendor')
-                    }))
-                  });
-                }
-              });
-              const existingHostScriptIds = new Set(existing.scripts.map(s => s.id));
-              hostScripts.forEach(s => {
-                const id = s.getAttribute('id');
-                if(!existingHostScriptIds.has(id)){
-                  existingHostScriptIds.add(id);
-                  existing.scripts.push({
-                    id,
-                    output: s.getAttribute('output') || '',
-                    elems: Array.from(s.querySelectorAll('elem')).map(el => ({key: el.getAttribute('key'), value: el.textContent}))
-                  });
-                }
-              });
-              portEls.forEach(p => {
-                const parsed = parsePortElement(p);
-                const existingPort = portMap.get(parsed.portKey);
-                if(existingPort){
-                  // Merge scripts (deduplicate by id)
-                  if(parsed.scripts && parsed.scripts.length){
-                    parsed.scripts.forEach(s => {
-                      const index = existingPort.scripts.findIndex(prior => prior.id === s.id);
-                      if(index === -1) existingPort.scripts.push(s);
-                      else if(scriptConfirmsRisk(s) && !scriptConfirmsRisk(existingPort.scripts[index])) existingPort.scripts[index] = s;
-                    });
-                  }
-                  if(parsed.svc && parsed.svc !== '(unknown)' && (!existingPort.svc || existingPort.svc === '(unknown)')) existingPort.svc = parsed.svc;
-                  if(parsed.product && !existingPort.product) existingPort.product = parsed.product;
-                  if(parsed.version && !existingPort.version) existingPort.version = parsed.version;
-                  if(parsed.extrainfo && !existingPort.extrainfo) existingPort.extrainfo = parsed.extrainfo;
-                  if(parsed.ostype && !existingPort.ostype) existingPort.ostype = parsed.ostype;
-                  if(parsed.method && !existingPort.method) existingPort.method = parsed.method;
-                  if(parsed.conf && !existingPort.conf) existingPort.conf = parsed.conf;
-                  if(parsed.tunnel && !existingPort.tunnel) existingPort.tunnel = parsed.tunnel;
-                  if(parsed.svcProto && !existingPort.svcProto) existingPort.svcProto = parsed.svcProto;
-                  if(parsed.rpcnum && !existingPort.rpcnum) existingPort.rpcnum = parsed.rpcnum;
-                  if(parsed.lowver && !existingPort.lowver) existingPort.lowver = parsed.lowver;
-                  if(parsed.highver && !existingPort.highver) existingPort.highver = parsed.highver;
-                  if(parsed.hostname && !existingPort.hostname) existingPort.hostname = parsed.hostname;
-                  if(parsed.devicetype && !existingPort.devicetype) existingPort.devicetype = parsed.devicetype;
-                  if(parsed.servicefp && !existingPort.servicefp) existingPort.servicefp = parsed.servicefp;
-                  if(parsed.owner && !existingPort.owner) existingPort.owner = parsed.owner;
-                  // Prefer 'open' state over closed/filtered
-                  if(parsed.state === 'open' && existingPort.state !== 'open'){
-                    existingPort.state = parsed.state;
-                    if(parsed.reason) existingPort.reason = parsed.reason;
-                    if(parsed.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
-                  } else {
-                    if(parsed.reason && !existingPort.reason) existingPort.reason = parsed.reason;
-                    if(parsed.reasonTtl && !existingPort.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
-                  }
-                  // Merge CPEs (deduplicate)
-                  if(parsed.cpe && parsed.cpe.length){
-                    if(!existingPort.cpe) existingPort.cpe = [];
-                    const existingCpes = new Set(existingPort.cpe);
-                    parsed.cpe.forEach(c => { if(!existingCpes.has(c)) existingPort.cpe.push(c); });
-                  }
-                  const svcFull = [existingPort.svc, existingPort.product, existingPort.version].filter(Boolean).join(' | ');
-                  existingPort.svcKey = svcFull || existingPort.svc;
-                  if(!existingPort.serviceName || existingPort.serviceName === '-'){
-                    existingPort.serviceName = existingPort.svc || '-';
-                  }
-                } else {
-                  existing.ports.push(parsed);
-                  portMap.set(parsed.portKey, parsed);
-                }
-              });
-              extraportEls.forEach(ep => mergeExtraports(existing, next, ip, ep));
-              return;
+            // Upsert host entry (single merge path for both new and repeated <host> nodes)
+            let ipEntry = next.ips[ip];
+            let portMap = hostPortMaps.get(ip);
+            if(!ipEntry){
+              next.hostCount += 1;
+              ipEntry = {
+                ip, hostnames: [], status, raw: h.outerHTML, ports: [], extraports: [], os: [], scripts: [],
+                mac: null, vendor: null
+              };
+              portMap = new Map();
+              hostPortMaps.set(ip, portMap);
+              next.ips[ip] = ipEntry;
+            } else {
+              ipEntry.raw += '\n' + h.outerHTML;
             }
-
-            // --- new host ---
-            next.hostCount += 1;
-            const ipEntry = {
-              ip, hostnames, status, raw: h.outerHTML, ports: [], extraports: [], os: [], scripts: [],
-              mac: macAddr ? macAddr.getAttribute('addr') : null,
-              vendor: macAddr ? (macAddr.getAttribute('vendor') || null) : null
-            };
-            const portMap = new Map();
-            hostPortMaps.set(ip, portMap);
-
+            hostnames.forEach(n => { if(!ipEntry.hostnames.includes(n)) ipEntry.hostnames.push(n); });
+            if(!ipEntry.mac && macAddr) ipEntry.mac = macAddr.getAttribute('addr');
+            if(!ipEntry.vendor && macAddr) ipEntry.vendor = macAddr.getAttribute('vendor') || null;
+            const existingOsNames = new Set(ipEntry.os.map(o => o.name));
             osMatches.forEach(m => {
-              ipEntry.os.push({
-                name: m.getAttribute('name'),
-                accuracy: m.getAttribute('accuracy'),
-                classes: Array.from(m.querySelectorAll('osclass')).map(c => ({
-                  family: c.getAttribute('osfamily'),
-                  gen: c.getAttribute('osgen'),
-                  type: c.getAttribute('type'),
-                  vendor: c.getAttribute('vendor')
-                }))
-              });
-            });
-            hostScripts.forEach(s => ipEntry.scripts.push({
-              id: s.getAttribute('id'),
-              output: s.getAttribute('output') || '',
-              elems: Array.from(s.querySelectorAll('elem')).map(el => ({key: el.getAttribute('key'), value: el.textContent}))
-            }));
-
-            portEls.forEach(p => {
-              const parsed = parsePortElement(p);
-              const existingPort = portMap.get(parsed.portKey);
-              if(!existingPort){
-                ipEntry.ports.push(parsed);
-                portMap.set(parsed.portKey, parsed);
-              } else if(parsed.state === 'open' && existingPort.state !== 'open'){
-                existingPort.state = 'open';
+              const name = m.getAttribute('name');
+              if(!existingOsNames.has(name)){
+                existingOsNames.add(name);
+                ipEntry.os.push({
+                  name,
+                  accuracy: m.getAttribute('accuracy'),
+                  classes: Array.from(m.querySelectorAll('osclass')).map(c => ({
+                    family: c.getAttribute('osfamily'),
+                    gen: c.getAttribute('osgen'),
+                    type: c.getAttribute('type'),
+                    vendor: c.getAttribute('vendor')
+                  }))
+                });
               }
             });
-
+            hostScripts.forEach(s => {
+              const parsedScript = {
+                id: s.getAttribute('id'),
+                output: s.getAttribute('output') || '',
+                elems: Array.from(s.querySelectorAll('elem')).map(el => ({key: el.getAttribute('key'), value: el.textContent}))
+              };
+              const idx = ipEntry.scripts.findIndex(prior => prior.id === parsedScript.id);
+              if(idx === -1) ipEntry.scripts.push(parsedScript);
+              else if(scriptConfirmsRisk(parsedScript) && !scriptConfirmsRisk(ipEntry.scripts[idx])) ipEntry.scripts[idx] = parsedScript;
+            });
+            portEls.forEach(p => mergePort(ipEntry.ports, portMap, parsePortElement(p)));
             extraportEls.forEach(ep => mergeExtraports(ipEntry, next, ip, ep));
-
-            next.ips[ip] = ipEntry;
           });
+
+          next.downHosts = Array.from(downHostSet);
+          next.hostsDown = next.downHosts.length;
 
           // Aggregate ports & services after all duplicate hosts/ports have been merged
           Object.values(next.ips).forEach(ipEntry => {
@@ -1809,8 +1643,6 @@ html[data-theme="light"] a { color: var(--text-01); }
           DATA = next;
           emptyState.style.display = 'none';
           mainContent.style.display = 'grid';
-          clearData.style.display = 'inline-block';
-          if(dropZone) dropZone.style.display = 'none';
           document.getElementById('dockClearData').style.display = 'flex';
 
           fileInfo.classList.add('active');
@@ -1857,14 +1689,15 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
 
     function scriptConfirmsRisk(s){
-      if(!NSE_CRITICAL.includes(s.id)) return false;
+      if(!s || !NSE_CRITICAL.includes(s.id)) return false;
+      const positiveState = /^(?:LIKELY\s+)?VULNERABLE(?:\s*\([^)]*\))?$/i;
       const states = (s.elems || []).filter(el => el.key === 'state');
-      if(states.length) return states.some(el => /^VULNERABLE$/i.test(el.value.trim()));
+      if(states.length) return states.some(el => positiveState.test(el.value.trim()));
       const lines = (s.output || '').trim().split(/\r?\n/).map(line => line.trim());
       if(s.id === 'ftp-anon') return /^Anonymous FTP login allowed(?:\s*\(FTP code 230\))?$/i.test(lines[0]);
       const stateLines = lines.filter(line => /^State\s*:/i.test(line));
-      if(stateLines.length) return stateLines.some(line => /^State\s*:\s*VULNERABLE$/i.test(line));
-      return lines.some(line => /^VULNERABLE:?$/i.test(line));
+      if(stateLines.length) return stateLines.some(line => /^State\s*:\s*(?:LIKELY\s+)?VULNERABLE(?:\s*\([^)]*\))?$/i.test(line));
+      return lines.some(line => /^(?:LIKELY\s+)?VULNERABLE(?:\s*\([^)]*\))?:?$/i.test(line));
     }
 
     // Unified per-port heuristic risk & EOL evaluation (only open ports carry exposure risk)
@@ -1899,17 +1732,18 @@ html[data-theme="light"] a { color: var(--text-01); }
           findings.push({severity:'critical', label:'NSE Script', note:'Positive NSE script result', port:info.portNum, portKey:p.portKey, source:'script'});
         }
       });
+      (e.scripts || []).forEach(s => {
+        if(scriptConfirmsRisk(s)){
+          findings.push({severity:'critical', label:s.id, note:'Positive host NSE script result', port:null, portKey:s.id, source:'hostscript'});
+        }
+      });
       const seen = new Set();
       return findings.filter(f => {
-        const k = f.portKey + '|' + f.label;
+        const k = f.source + '|' + f.portKey + '|' + f.label;
         if(seen.has(k)) return false;
         seen.add(k);
         return true;
       });
-    }
-
-    function hostRiskScore(e){
-      return hostRisks(e).reduce((a,f) => a + (SEVERITY_WEIGHT[f.severity]||0), 0);
     }
 
     function hostMaxSeverity(e){
@@ -1952,7 +1786,12 @@ html[data-theme="light"] a { color: var(--text-01); }
           eolOnly.push({port:v.port, portKey:v.portKey, sev:v.sev, hosts:v.hosts, eolNotes});
         }
       });
-      const vulnPorts = Array.from(findings.values()).sort((a,b) => a.port - b.port);
+      const vulnPorts = Array.from(findings.values()).sort((a,b) => {
+        if(a.port == null && b.port == null) return String(a.portKey).localeCompare(String(b.portKey));
+        if(a.port == null) return -1;
+        if(b.port == null) return 1;
+        return a.port - b.port || String(a.portKey).localeCompare(String(b.portKey));
+      });
       eolOnly.sort((a,b) => a.port - b.port);
       return {vulnPorts, eolOnly};
     }
@@ -1968,7 +1807,8 @@ html[data-theme="light"] a { color: var(--text-01); }
           const el = document.createElement('div');
           el.className = 'list-item';
           el.style.background = 'rgba(218,30,40,0.05)';
-          el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge ${escapeHtml(v.sev)}' style='margin-left:6px'>${escapeHtml(v.sev.toUpperCase())}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</div>`;
+          const badgeText = v.source === 'hostscript' ? 'HOST' : v.port;
+          el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(badgeText)}</span> <span class='risk-badge ${escapeHtml(v.sev)}' style='margin-left:6px'>${escapeHtml(v.sev.toUpperCase())}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</div>`;
           el.addEventListener('click', ()=> toggleFilter(v.source, v.portKey, el));
           vulnList.appendChild(el);
         });
@@ -2161,7 +2001,10 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
 
     function renderPortsChart(){
-      const items = Object.values(DATA.portNumbers || {}).sort((a,b) => (b.openHosts||[]).length - (a.openHosts||[]).length).slice(0,10);
+      const items = Object.values(DATA.portNumbers || {})
+        .filter(p => (p.openHosts||[]).length > 0)
+        .sort((a,b) => (b.openHosts||[]).length - (a.openHosts||[]).length)
+        .slice(0,10);
       renderBarChart({
         items,
         labelFn: p => String(p.port),
@@ -2175,6 +2018,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     function renderVendorsChart(){
       const counts = {};
       Object.values(DATA.ips||{}).forEach(e => {
+        if(!showEmptyHosts && !(e.ports || []).some(p => p.state === 'open')) return;
         const v = e.vendor || 'Unknown';
         counts[v] = (counts[v]||0) + 1;
       });
@@ -2232,7 +2076,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         if(ACTIVE_FILTER.type === 'port'){
           const ok = e.ports.some(p => p.portKey === ACTIVE_FILTER.key && p.state === 'open'); if(!ok) return;
         }
-        if(ACTIVE_FILTER.type === 'script' || ACTIVE_FILTER.type === 'version'){
+        if(ACTIVE_FILTER.type === 'script' || ACTIVE_FILTER.type === 'version' || ACTIVE_FILTER.type === 'hostscript'){
           if(!hostRisks(e).some(f => f.portKey === ACTIVE_FILTER.key && f.source === ACTIVE_FILTER.type)) return;
         }
         if(ACTIVE_FILTER.type === 'service'){
@@ -2248,13 +2092,23 @@ html[data-theme="light"] a { color: var(--text-01); }
           const ok = e.ports.some(p => p.product === ACTIVE_FILTER.key && p.state === 'open'); if(!ok) return;
         }
 
-        // Hide hosts with zero open ports
-        if(!e.ports.some(p => p.state === 'open')) return;
+        // Hide hosts with zero open ports unless user opted in or is filtering by a hostscript finding
+        if(!showEmptyHosts && ACTIVE_FILTER.type !== 'hostscript' && !e.ports.some(p => p.state === 'open')) return;
 
-        // Enhanced search across all fields
+        // Enhanced search across all fields (open ports only to match inventory display)
         if(q){
-          let match = false;
-          match = ip.includes(q) || e.hostnames.join(' ').toLowerCase().includes(q) || (e.mac||'').toLowerCase().includes(q) || (e.vendor||'').toLowerCase().includes(q) || e.ports.some(p => p.portKey.includes(q) || String(p.port || '').includes(q) || p.svcKey.toLowerCase().includes(q) || p.svc.toLowerCase().includes(q) || p.product.toLowerCase().includes(q) || p.version.toLowerCase().includes(q));
+          const match = ip.toLowerCase().includes(q)
+            || e.hostnames.join(' ').toLowerCase().includes(q)
+            || (e.mac||'').toLowerCase().includes(q)
+            || (e.vendor||'').toLowerCase().includes(q)
+            || e.ports.some(p => p.state === 'open' && (
+              p.portKey.toLowerCase().includes(q)
+              || String(p.port || '').includes(q)
+              || p.svcKey.toLowerCase().includes(q)
+              || p.svc.toLowerCase().includes(q)
+              || p.product.toLowerCase().includes(q)
+              || p.version.toLowerCase().includes(q)
+            ));
           if(!match) return;
         }
         filtered.push(ip);
@@ -2292,20 +2146,24 @@ html[data-theme="light"] a { color: var(--text-01); }
         const ports = ACTIVE_PORT_KEYS.size > 0 && !showAllPorts
           ? allOpenPorts.filter(p => ACTIVE_PORT_KEYS.has(p.portKey))
           : allOpenPorts;
-        const rows = ports.map((p, idx) => {
-          const stateClass = p.state === 'open' ? 'port-state-open' : (p.state === 'filtered' ? 'port-state-filtered' : 'port-state-closed');
-          const detailHtml = renderPortDetailsHtml(p);
-          return `<tr class="port-row" data-port-idx="${idx}" style="cursor:pointer"><td><span class='port-badge'>${escapeHtml(p.portKey)}</span></td><td class='small-muted ${stateClass}'>${escapeHtml(p.state)}</td><td><a href='#' class='svc-link' data-svc='${escapeHtml(encodeURIComponent(p.svcKey))}'>${escapeHtml(p.svc)}</a></td><td class='small-muted'>${escapeHtml(p.product)}</td><td class='small-muted'>${escapeHtml(p.version)}</td></tr>
-          <tr class="port-detail" data-port-idx="${idx}" style="display:none"><td colspan="5">${detailHtml}</td></tr>`;
-        }).join('');
-        tableWrapper.innerHTML = `<table class='data-table' role='table'><thead><tr><th>Port</th><th>State</th><th>Service</th><th>Product</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>`;
+        if(ports.length === 0){
+          tableWrapper.innerHTML = `<div class="small-muted">(no open ports)</div>`;
+        } else {
+          const rows = ports.map((p, idx) => {
+            const stateClass = p.state === 'open' ? 'port-state-open' : (p.state === 'filtered' ? 'port-state-filtered' : 'port-state-closed');
+            const detailHtml = renderPortDetailsHtml(p);
+            return `<tr class="port-row" data-port-idx="${idx}" style="cursor:pointer"><td><span class='port-badge'>${escapeHtml(p.portKey)}</span></td><td class='small-muted ${stateClass}'>${escapeHtml(p.state)}</td><td><a href='#' class='svc-link' data-svc='${escapeHtml(encodeURIComponent(p.svcKey))}'>${escapeHtml(p.svc)}</a></td><td class='small-muted'>${escapeHtml(p.product)}</td><td class='small-muted'>${escapeHtml(p.version)}</td></tr>
+            <tr class="port-detail" data-port-idx="${idx}" style="display:none"><td colspan="5">${detailHtml}</td></tr>`;
+          }).join('');
+          tableWrapper.innerHTML = `<table class='data-table' role='table'><thead><tr><th>Port</th><th>State</th><th>Service</th><th>Product</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>`;
+        }
         inner.appendChild(tableWrapper);
         let extras = '';
         if(e.extraports && e.extraports.length){
           extras += `<div class="small-muted" style="margin-top:8px">Extra ports: ` + e.extraports.map(x => `${escapeHtml(x.state)} × ${x.count}`).join(', ') + `</div>`;
         }
         if(e.scripts && e.scripts.length){
-          extras += `<div style="margin-top:8px">` + e.scripts.map(s => `<details><summary class="small-muted">${escapeHtml(s.id)}</summary><pre class="mono small-muted" style="white-space:pre-wrap;margin:4px 0">${escapeHtml(s.output)}</pre></details>`).join('') + `</div>`;
+          extras += `<div style="margin-top:8px">` + e.scripts.map(s => `<details><summary class="small-muted">${escapeHtml(s.id)}</summary><pre class="mono small-muted" style="white-space:pre-wrap;margin:4px 0">${escapeHtml(scriptOutputText(s))}</pre></details>`).join('') + `</div>`;
         }
         if(extras){
           const extraDiv = document.createElement('div');
@@ -2324,10 +2182,8 @@ html[data-theme="light"] a { color: var(--text-01); }
         const right = document.createElement('div'); right.className = 'accordion-right accordion-actions';
         const toggleBtn = document.createElement('button'); toggleBtn.className = 'accordion-button'; toggleBtn.setAttribute('aria-expanded','false'); toggleBtn.setAttribute('aria-controls', 'body-' + ip.replace(/[^a-z0-9]/gi,'_'));
         const openCount = e.ports.filter(p => p.state === 'open').length;
-        const maxSev = hostMaxSeverity(e);
-        const riskBadge = maxSev ? ` <span class="risk-badge ${escapeHtml(maxSev)}" style="margin-left:6px" title="Highest heuristic risk: ${escapeHtml(maxSev.toUpperCase())}">${escapeHtml(maxSev.toUpperCase())}</span>` : '';
         const macLine = e.mac ? ` <div class="small-muted" style="font-size:11px;margin-top:2px">MAC ${escapeHtml(e.mac)}${e.vendor ? ' · ' + escapeHtml(e.vendor) : ''}</div>` : '';
-        toggleBtn.innerHTML = `<div><strong>${escapeHtml(ip)}</strong>${ e.hostnames.length ? ' — ' + escapeHtml(e.hostnames.join(', ')) : '' }${ e.os && e.os.length ? ' <span class="small-muted">[' + escapeHtml(e.os[0].name) + ']</span>' : '' }${riskBadge}${macLine}</div><div class='small-muted mono'>${openCount} open <span class="shown-count">${openCount} shown</span></div>`;
+        toggleBtn.innerHTML = `<div><strong>${escapeHtml(ip)}</strong>${ e.hostnames.length ? ' — ' + escapeHtml(e.hostnames.join(', ')) : '' }${ e.os && e.os.length ? ' <span class="small-muted">[' + escapeHtml(e.os[0].name) + ']</span>' : '' }${macLine}</div><div class='small-muted mono'>${openCount} open <span class="shown-count">${openCount} shown</span></div>`;
         item._shownCountEl = toggleBtn.querySelector('.shown-count');
         left.appendChild(toggleBtn);
         const copyBtn = document.createElement('button'); 
@@ -2389,6 +2245,7 @@ html[data-theme="light"] a { color: var(--text-01); }
               }
             }, 300);
           }
+          syncToggleLabels();
         });
         copyBtn.addEventListener('click', (ev)=>{ ev.stopPropagation(); copyText(ip, 'Copied ' + ip); });
         viewBtn.addEventListener('click', (ev)=>{ ev.stopPropagation(); openRawModal(ip, e.raw); });
@@ -2409,12 +2266,13 @@ html[data-theme="light"] a { color: var(--text-01); }
           btn.style.width = '100%';
           btn.style.marginTop = '8px';
           btn.textContent = `Show more (${filtered.length - rendered} remaining)`;
-          btn.addEventListener('click', ()=>{ btn.remove(); renderBatch(rendered); });
+          btn.addEventListener('click', ()=>{ btn.remove(); renderBatch(rendered); syncToggleLabels(); });
           ipAccordion.appendChild(btn);
         }
       }
       renderBatch(0);
       updateShownCounts();
+      syncToggleLabels();
 
       // Port multi-filter chips
       const pfc = document.getElementById('portFilterChips');
@@ -2431,6 +2289,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           if(tapBtn) tapBtn.addEventListener('click', ()=>{
             showAllPorts = !showAllPorts;
             tapBtn.textContent = showAllPorts ? 'Show Filtered Ports' : 'Show All Ports';
+            const toMeasure = [];
             document.querySelectorAll('.accordion-item').forEach(item => {
               if(item._built){
                 item._built = false;
@@ -2439,11 +2298,14 @@ html[data-theme="light"] a { color: var(--text-01); }
                 const innerEl = item.querySelector('.body-inner');
                 const btnEl = item.querySelector('.accordion-button');
                 if(bodyEl && innerEl && btnEl && btnEl.getAttribute('aria-expanded') === 'true'){
-                  bodyEl.style.maxHeight = innerEl.scrollHeight + 24 + 'px';
+                  toMeasure.push({bodyEl, innerEl});
                 }
               }
             });
+            const heights = toMeasure.map(({innerEl}) => innerEl.scrollHeight + 24);
+            toMeasure.forEach(({bodyEl}, i) => { bodyEl.style.maxHeight = heights[i] + 'px'; });
             updateShownCounts();
+            syncToggleLabels();
           });
         } else {
           pfc.style.display = 'none';
@@ -2471,6 +2333,28 @@ html[data-theme="light"] a { color: var(--text-01); }
         } else {
           searchResults.style.display = 'none';
           clearSearch.style.display = 'none';
+        }
+      }
+
+      // Notice & toggle for up hosts with 0 open ports
+      const emptyHostsNotice = document.getElementById('emptyHostsNotice');
+      if(emptyHostsNotice){
+        const zeroOpenCount = allKeys.filter(ip => !DATA.ips[ip].ports.some(p => p.state === 'open')).length;
+        if(zeroOpenCount > 0){
+          emptyHostsNotice.style.display = 'block';
+          const noun = `host${zeroOpenCount === 1 ? '' : 's'}`;
+          emptyHostsNotice.innerHTML = showEmptyHosts
+            ? `Showing ${zeroOpenCount} up ${noun} with 0 open ports <button type="button" class="btn-ghost" id="toggleEmptyHostsBtn" style="padding:2px 8px;font-size:11px;margin-left:6px">Hide 0-open-port hosts</button>`
+            : `${zeroOpenCount} up ${noun} with 0 open ports hidden <button type="button" class="btn-ghost" id="toggleEmptyHostsBtn" style="padding:2px 8px;font-size:11px;margin-left:6px">Show ${zeroOpenCount} ${noun} with 0 open ports</button>`;
+          const btn = document.getElementById('toggleEmptyHostsBtn');
+          if(btn) btn.addEventListener('click', ()=>{
+            showEmptyHosts = !showEmptyHosts;
+            renderIPs();
+            if(chartTab === 'vendors') renderServices();
+          });
+        } else {
+          emptyHostsNotice.style.display = 'none';
+          emptyHostsNotice.innerHTML = '';
         }
       }
     }
@@ -2548,8 +2432,8 @@ html[data-theme="light"] a { color: var(--text-01); }
       renderIPs(); 
       toast('Filter: '+type+'='+key); 
       
-      // Scroll to IP inventory section when filtering by port
-      if(['port','portNum','script','version'].includes(type)) {
+      // Scroll to IP inventory section when filtering by port or finding
+      if(['port','portNum','script','version','hostscript'].includes(type)) {
         const ipInventoryPanel = document.getElementById('ip-inventory-panel');
         if(ipInventoryPanel) {
           setTimeout(() => {
@@ -2577,7 +2461,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       if(ACTIVE_FILTER.type) parts.push(`${ACTIVE_FILTER.type}=${ACTIVE_FILTER.key}`);
       const q = (searchInput && searchInput.value || '').trim();
       if(q) parts.push(`search="${q}"`);
-      return parts.length ? parts.join(' | ') : 'All visible hosts with open ports';
+      return parts.length ? parts.join(' | ') : (showEmptyHosts ? 'All visible up hosts' : 'All visible hosts with open ports');
     }
 
     function setExportScope(scope){
@@ -2680,12 +2564,19 @@ html[data-theme="light"] a { color: var(--text-01); }
             p.extrainfo || '', cpe, riskInfo.csvRisk
           ]);
         });
+        hostRisks(host).filter(f => f.source === 'hostscript').forEach(f => {
+          rows.push([
+            host.ip, hostname, mac, vendor, os,
+            '', '', 'host', 'hostscript', '', '',
+            f.label, '', f.severity
+          ]);
+        });
       });
       return rows.map(r => r.map(sanitizeCsvCell).join(',')).join('\n');
     }
 
     // Export handlers
-    exportJson.addEventListener('click', ()=>{
+    function exportToJson(){
       if(!DATA || DATA.hostCount === 0){ toast('No scan data to export'); return; }
       const jsonStr = buildJsonString(exportScope);
       const blob = new Blob([jsonStr], {type:'application/json'}); 
@@ -2696,9 +2587,9 @@ html[data-theme="light"] a { color: var(--text-01); }
       a.click(); 
       URL.revokeObjectURL(url); 
       toast(`Exported JSON (${exportScope === 'filtered' ? 'Active Filter' : 'Full Scan'})`);
-    });
+    }
 
-    exportCsv.addEventListener('click', ()=>{
+    function exportToCsv(){
       if(!DATA || DATA.hostCount === 0){ toast('No scan data to export'); return; }
       const csv = buildCsvString(exportScope);
       const blob = new Blob([csv], {type:'text/csv'});
@@ -2709,26 +2600,15 @@ html[data-theme="light"] a { color: var(--text-01); }
       a.click(); 
       URL.revokeObjectURL(url);
       toast(`Exported CSV (${exportScope === 'filtered' ? 'Active Filter' : 'Full Scan'})`);
-    });
+    }
 
-    exportPdf.addEventListener('click', async ()=>{
+    function exportToPdf(){
       if(!DATA || DATA.hostCount === 0){ toast('No scan data to export'); return; }
-      showLoading('Generating PDF...');
       if(!window.jspdf){
-        try {
-          await new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-            s.onload = resolve;
-            s.onerror = () => reject(new Error('Failed to load jsPDF'));
-            document.head.appendChild(s);
-          });
-        } catch(e) {
-          hideLoading();
-          toast('Failed to load PDF library');
-          return;
-        }
+        toast('PDF export requires internet access to load jsPDF');
+        return;
       }
+      showLoading('Generating PDF...');
       setTimeout(()=>{
         try {
           const {jsPDF} = window.jspdf;
@@ -2795,7 +2675,8 @@ html[data-theme="light"] a { color: var(--text-01); }
           if(sortedVulns.length > 0 || eolOnly.length > 0){
             sortedVulns.forEach(v => {
               const eolSuffix = v.eolHosts ? ` [${v.eolHosts} EOL: ${v.eolNotes.join('; ')}]` : '';
-              writeWrapped(`${v.sev.toUpperCase()} - Port ${v.portKey} (${v.rule.label}): ${v.rule.note} - ${v.hosts} host${v.hosts>1?'s':''}${eolSuffix}`, 14, 5);
+              const targetLabel = v.source === 'hostscript' ? 'Host' : `Port ${v.portKey}`;
+              writeWrapped(`${v.sev.toUpperCase()} - ${targetLabel} (${v.rule.label}): ${v.rule.note} - ${v.hosts} host${v.hosts>1?'s':''}${eolSuffix}`, 14, 5);
             });
             eolOnly.forEach(v => {
               writeWrapped(`MEDIUM - Port ${v.portKey} (EOL component): ${v.eolNotes.join('; ')} - ${v.hosts} host${v.hosts>1?'s':''}`, 14, 5);
@@ -2838,6 +2719,9 @@ html[data-theme="light"] a { color: var(--text-01); }
                   writeWrapped(`• ${p.portKey}  ${p.svc || '(unknown)'}${ver ? ' — ' + ver : ''}${extra}${riskTag}`, 18, 4.8);
                 });
               }
+              hostRisks(e).filter(f => f.source === 'hostscript').forEach(f => {
+                writeWrapped(`• HOST  hostscript — ${f.label} [Risk: ${f.severity.toUpperCase()}]`, 18, 4.8);
+              });
               y += 2;
             });
           }
@@ -2851,7 +2735,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           hideLoading();
         }
       }, 100);
-    });
+    }
 
     copyIPs.addEventListener('click', ()=>{ 
       const ips = VISIBLE_IPS.slice();
@@ -2864,21 +2748,6 @@ html[data-theme="light"] a { color: var(--text-01); }
       showClosedPorts = !showClosedPorts;
       syncClosedPortsLabel();
       renderPorts();
-    });
-
-    clearData.addEventListener('click', ()=>{
-      openModalEl(document.getElementById('clearConfirmModal'), document.getElementById('cancelClearBtn'));
-    });
-  
-    // ============================================================================
-    // DRAG AND DROP - Drop Zone Area
-    // ============================================================================
-    dropZone.addEventListener('dragover', (e)=>{
-      e.preventDefault();
-      dropZone.classList.add('drag-over');
-    });
-    dropZone.addEventListener('dragleave', ()=>{
-      dropZone.classList.remove('drag-over');
     });
 
     // Shared file loader with validation
@@ -2923,7 +2792,6 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     document.body.addEventListener('drop', (e) => {
       dragCounter = 0;
-      dropZone.classList.remove('drag-over');
       document.body.style.outline = '';
       document.body.style.outlineOffset = '';
       document.body.style.background = '';
@@ -2933,26 +2801,18 @@ html[data-theme="light"] a { color: var(--text-01); }
     });
     
     // ============================================================================
-    // FILE INPUT FROM EMPTY STATE
-    // When user clicks "Upload Scan File" button in empty state
-    // ============================================================================
-    // EMPTY STATE FILE INPUT HANDLER
-    // When user clicks "Upload Scan File" button in empty state
+    // FILE INPUT HANDLERS
     // ============================================================================
     const fileEmptyState = document.getElementById('fileEmptyState');
     const uploadEmptyStateBtn = document.getElementById('uploadEmptyStateBtn');
-    
-    log('ðŸ“‚ Empty state file input found:', !!fileEmptyState);
-    log('ðŸ”˜ Upload button found:', !!uploadEmptyStateBtn);
-    
-    // Button triggers file input click
+
     if(uploadEmptyStateBtn && fileEmptyState){
       uploadEmptyStateBtn.addEventListener('click', ()=>{
-        log('ðŸ–±ï¸ Upload button clicked, opening file dialog');
+        log('Upload button clicked, opening file dialog');
         fileEmptyState.click();
       });
     }
-    
+
     for(const input of [fileEmptyState, document.getElementById('dockFileInput')]){
       if(input) input.addEventListener('change', ()=>{
         loadXmlFile(input.files[0]);
@@ -2962,10 +2822,9 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     // ============================================================================
     // LOAD EXAMPLE DATA HANDLER
-    // This must be defined BEFORE dock handlers try to trigger it
     // ============================================================================
-    loadExample.addEventListener('click', ()=>{
-      log('ðŸ“¥ Load Example clicked');
+    function loadExampleScan(){
+      log('Load Example clicked');
       const sample = `<?xml version="1.0"?>
 <nmaprun scanner="nmap" version="7.92" args="nmap -sV example.test" start="1640000000">
   <host>
@@ -3101,141 +2960,76 @@ html[data-theme="light"] a { color: var(--text-01); }
   </host>
 </nmaprun>`;
       parseNmapXml(sample, 'example.xml');
-    });
+    }
 
     // ============================================================================
-    // FLOATING DOCK EVENT HANDLERS
-    // Wire up dock buttons to trigger hidden button handlers
+    // TOOLBAR & MODAL EVENT HANDLERS
     // ============================================================================
     const exportModal = document.getElementById('exportModal');
-    
-    // Dock: Load Example - triggers the hidden loadExample button
+
     const dockLoadExample = document.getElementById('dockLoadExample');
-    log('ðŸŽ¯ Dock Load Example found:', !!dockLoadExample);
-    if(dockLoadExample){
-      dockLoadExample.addEventListener('click', ()=>{ 
-        log('ðŸ–±ï¸ Dock Load Example clicked, triggering loadExample');
-        loadExample.click(); 
-      });
-    }
-    
-    // Dock: Clear Data - shows confirmation modal
+    if(dockLoadExample) dockLoadExample.addEventListener('click', loadExampleScan);
+
     const dockClearData = document.getElementById('dockClearData');
     if(dockClearData){
       dockClearData.addEventListener('click', ()=>{
-        log('ðŸ–±ï¸ Dock Clear Data clicked');
         openModalEl(document.getElementById('clearConfirmModal'), document.getElementById('cancelClearBtn'));
       });
     }
-    
-    // Dock: Export Data - opens export modal
+
     const dockExportData = document.getElementById('dockExportData');
     if(dockExportData){
-      dockExportData.addEventListener('click', ()=>{ 
-        log('ðŸ–±ï¸ Dock Export Data clicked, opening modal');
-        openModalEl(exportModal, document.getElementById('exportModalJson'));
-      });
-    }
-    
-    // Dock: Theme Toggle - triggers hidden themeToggle button
-    const dockThemeToggle = document.getElementById('dockThemeToggle');
-    if(dockThemeToggle){
-      dockThemeToggle.addEventListener('click', ()=>{ 
-        log('ðŸ–±ï¸ Dock Theme Toggle clicked');
-        themeToggle.click(); 
-      });
-    }
-    
-    // Dock: Keyboard Help - triggers hidden keyboardHelp button
-    const dockKeyboardHelp = document.getElementById('dockKeyboardHelp');
-    if(dockKeyboardHelp){
-      dockKeyboardHelp.addEventListener('click', ()=>{ 
-        log('ðŸ–±ï¸ Dock Keyboard Help clicked');
-        keyboardHelp.click(); 
-      });
-    }
-    
-    
-    // ============================================================================
-    // EXPORT MODAL HANDLERS
-    // Handle clicks on export options within the modal
-    // ============================================================================
-    const exportModalJson = document.getElementById('exportModalJson');
-    const exportModalCsv = document.getElementById('exportModalCsv');
-    const exportModalPdf = document.getElementById('exportModalPdf');
-    
-    if(exportModalJson){
-      exportModalJson.addEventListener('click', ()=>{ 
-        log('ðŸ“¤ Export JSON from modal');
-        closeModalEl(exportModal); 
-        exportJson.click(); 
-      });
-    }
-    
-    if(exportModalCsv){
-      exportModalCsv.addEventListener('click', ()=>{ 
-        log('ðŸ“¤ Export CSV from modal');
-        closeModalEl(exportModal); 
-        exportCsv.click(); 
-      });
-    }
-    
-    if(exportModalPdf){
-      exportModalPdf.addEventListener('click', ()=>{ 
-        log('ðŸ“¤ Export PDF from modal');
-        closeModalEl(exportModal); 
-        exportPdf.click(); 
-      });
-    }
-    
-    // Wire cancel button and export modal scope synchronization
-    const cancelExportBtn = document.getElementById('cancelExportBtn');
-    if(cancelExportBtn){
-      cancelExportBtn.addEventListener('click', ()=> closeModalEl(exportModal));
-    }
-    const dockExportDataBtn = document.getElementById('dockExportData');
-    if(dockExportDataBtn){
-      dockExportDataBtn.addEventListener('click', (e)=>{
+      dockExportData.addEventListener('click', ()=>{
         if(!DATA || DATA.hostCount === 0){
-          e.stopImmediatePropagation();
-          closeModalEl(exportModal);
           toast('No scan data to export');
           return;
         }
+        if(searchDebounceTimer){
+          clearTimeout(searchDebounceTimer);
+          searchDebounceTimer = null;
+          renderIPs();
+        }
         setExportScope(hasActiveFilter() ? 'filtered' : 'full');
-      }, true);
+        openModalEl(exportModal, document.getElementById('exportModalJson'));
+      });
     }
+
+    const dockThemeToggle = document.getElementById('dockThemeToggle');
+    if(dockThemeToggle) dockThemeToggle.addEventListener('click', toggleTheme);
+
+    const dockKeyboardHelp = document.getElementById('dockKeyboardHelp');
+    if(dockKeyboardHelp){
+      dockKeyboardHelp.addEventListener('click', ()=> openModalEl(shortcutsModal, closeShortcuts));
+    }
+
+    const exportModalJson = document.getElementById('exportModalJson');
+    const exportModalCsv = document.getElementById('exportModalCsv');
+    const exportModalPdf = document.getElementById('exportModalPdf');
+    if(exportModalJson) exportModalJson.addEventListener('click', ()=>{ closeModalEl(exportModal); exportToJson(); });
+    if(exportModalCsv) exportModalCsv.addEventListener('click', ()=>{ closeModalEl(exportModal); exportToCsv(); });
+    if(exportModalPdf) exportModalPdf.addEventListener('click', ()=>{ closeModalEl(exportModal); exportToPdf(); });
+
+    const cancelExportBtn = document.getElementById('cancelExportBtn');
+    if(cancelExportBtn) cancelExportBtn.addEventListener('click', ()=> closeModalEl(exportModal));
 
     // ============================================================================
     // CLEAR CONFIRMATION MODAL HANDLERS
-    // Handle confirm and cancel actions for clearing data
     // ============================================================================
     const clearConfirmModal = document.getElementById('clearConfirmModal');
     const confirmClearBtn = document.getElementById('confirmClearBtn');
     const cancelClearBtn = document.getElementById('cancelClearBtn');
-    
+
     if(confirmClearBtn){
       confirmClearBtn.addEventListener('click', ()=>{
-        log('âœ… Clear data confirmed');
         closeModalEl(clearConfirmModal);
         reset();
-        currentFileName = '';
-        emptyState.style.display = 'flex';
-        mainContent.style.display = 'none';
-        clearData.style.display = 'none';
-        const dockClear = document.getElementById('dockClearData');
-        if(dockClear) dockClear.style.display = 'none';
-        fileInfo.classList.remove('active');
         announce('Data cleared');
         toast('All data cleared');
       });
     }
-    
+
     if(cancelClearBtn){
-      cancelClearBtn.addEventListener('click', ()=>{
-        log('âŒ Clear data cancelled');
-        closeModalEl(clearConfirmModal);
-      });
+      cancelClearBtn.addEventListener('click', ()=> closeModalEl(clearConfirmModal));
     }
     
     // ============================================================================
@@ -3243,10 +3037,12 @@ html[data-theme="light"] a { color: var(--text-01); }
     // ============================================================================
     searchInput.addEventListener('input', ()=> {
       clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(()=> renderIPs(), 300);
+      searchDebounceTimer = setTimeout(()=> { searchDebounceTimer = null; renderIPs(); }, 300);
     });
     
     clearSearch.addEventListener('click', ()=> {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
       searchInput.value = '';
       renderIPs();
     });
@@ -3270,8 +3066,9 @@ html[data-theme="light"] a { color: var(--text-01); }
     // Inventory sort
     if(inventorySort) inventorySort.addEventListener('change', (e)=>{ inventorySortKey = e.target.value; renderIPs(); });
 
-    // Expand / collapse all
+    // Expand / collapse all (batched write -> read -> write to avoid layout thrashing)
     function setAllHosts(expand){
+      const toMeasure = [];
       document.querySelectorAll('#ipAccordion .accordion-item').forEach(item => {
         const btn = item.querySelector('.accordion-button');
         const body = item.querySelector('.accordion-body');
@@ -3280,15 +3077,20 @@ html[data-theme="light"] a { color: var(--text-01); }
         if(expand){
           if(typeof item._buildBody === 'function') item._buildBody();
           btn.setAttribute('aria-expanded','true');
-          body.style.maxHeight = inner.scrollHeight + 24 + 'px';
+          toMeasure.push({body, inner});
         } else {
           btn.setAttribute('aria-expanded','false');
           body.style.maxHeight = '0';
         }
       });
+      if(toMeasure.length){
+        const heights = toMeasure.map(({inner}) => inner.scrollHeight + 24);
+        toMeasure.forEach(({body}, i) => { body.style.maxHeight = heights[i] + 'px'; });
+      }
       syncToggleLabels();
     }
     function setAllPorts(expand){
+      const toMeasure = [];
       document.querySelectorAll('#ipAccordion .accordion-item').forEach(item => {
         if(expand && typeof item._buildBody === 'function') item._buildBody();
         item.querySelectorAll('.port-detail').forEach(d => {
@@ -3302,10 +3104,14 @@ html[data-theme="light"] a { color: var(--text-01); }
             btn.setAttribute('aria-expanded', 'true');
           }
           if(btn.getAttribute('aria-expanded') === 'true'){
-            body.style.maxHeight = inner.scrollHeight + 24 + 'px';
+            toMeasure.push({body, inner});
           }
         }
       });
+      if(toMeasure.length){
+        const heights = toMeasure.map(({inner}) => inner.scrollHeight + 24);
+        toMeasure.forEach(({body}, i) => { body.style.maxHeight = heights[i] + 'px'; });
+      }
       syncToggleLabels();
     }
     const toggleHostsBtn = document.getElementById('toggleHostsBtn');
@@ -3317,6 +3123,8 @@ html[data-theme="light"] a { color: var(--text-01); }
       return Array.from(items).every(it => it.querySelector('.accordion-button')?.getAttribute('aria-expanded') === 'true');
     }
     function allPortsExpanded(){
+      const items = Array.from(document.querySelectorAll('#ipAccordion .accordion-item'));
+      if(items.length === 0 || !items.every(it => it._built)) return false;
       const details = document.querySelectorAll('#ipAccordion .port-detail');
       if(details.length === 0) return false;
       return Array.from(details).every(d => d.style.display !== 'none');
