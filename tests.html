@@ -118,7 +118,7 @@
 
           const riskHost = (ip, ports, hostscript = '') => '<host><address addrtype="ipv4" addr="' + ip + '"/><ports>' + ports + '</ports>' + hostscript + '</host>';
           const riskPort = (num, output) => '<port protocol="tcp" portid="' + num + '"><state state="open"/><script id="ssl-heartbleed" output="' + output + '"/></port>';
-          const smbHostScript = '<hostscript><script id="smb-vuln-ms17-010" output="State: VULNERABLE (Exploitable)"><elem key="state">VULNERABLE (Exploitable)</elem></script></hostscript>';
+          const smbHostScript = '<hostscript><script id="smb-vuln-ms17-010" output="State: VULNERABLE (Exploitable)"><elem key="state">VULNERABLE (Exploitable)</elem><\/script></hostscript>';
           api.parseNmapXml('<nmaprun>' +
             riskHost('192.0.2.1', riskPort(443, 'State: VULNERABLE') + riskPort(8443, 'Error'), smbHostScript) +
             riskHost('192.0.2.1', riskPort(8443, 'VULNERABLE:')) +
@@ -351,7 +351,7 @@
               </ports></host>
               <host><status state="up"/><address addr="192.0.2.20" addrtype="ipv4"/><address addr="AA:00:00:00:00:02" addrtype="mac" vendor="FilteredCo"/><ports>
                 <extraports state="filtered" count="1000"/>
-              </ports><hostscript><script id="nbstat"><elem key="user">guest</elem></script></hostscript></host>
+              </ports><hostscript><script id="nbstat"><elem key="user">guest</elem><\/script></hostscript></host>
             </nmaprun>`;
             api.parseNmapXml(zeroOpenXml, 'zero-open.xml');
             await wait(250);
@@ -401,6 +401,53 @@
           doc.getElementById('dockThemeToggle').click();
           const themeAfter2 = doc.documentElement.getAttribute('data-theme');
           assert('Theme toggle switches data-theme cleanly on Vendors and Products chart tabs', themeAfter1 !== themeAfter2);
+
+          // 15. Test removed dead DOM, PDF offline guard & hostscript PDF output, and Clear Data reset
+          assert('Hidden .controls proxy buttons and #dropZone are removed from DOM',
+            !doc.querySelector('.controls') && !doc.getElementById('dropZone') && !doc.getElementById('themeToggle'));
+
+          const pdfLines = [];
+          const origJspdf = win.jspdf;
+          try {
+            // Offline guard: should not append a duplicate <script> tag
+            win.jspdf = undefined;
+            const scriptsBefore = doc.querySelectorAll('script').length;
+            doc.getElementById('dockExportData').click();
+            doc.getElementById('exportModalPdf').click();
+            assert('Offline PDF export does not inject duplicate script tags',
+              doc.querySelectorAll('script').length === scriptsBefore);
+
+            // Mocked jsPDF: verify host-level NSE script appears in PDF summary and per-host inventory
+            api.parseNmapXml('<nmaprun>' + riskHost('192.0.2.5', riskPort(445, 'ok'), smbHostScript) + '</nmaprun>', 'pdf-hostscript.xml');
+            await wait(250);
+            let savedName = '';
+            win.jspdf = {
+              jsPDF: class {
+                setFontSize(){}
+                setFont(){}
+                addPage(){}
+                splitTextToSize(t){ return [String(t)]; }
+                text(t){ pdfLines.push(String(t)); }
+                save(name){ savedName = name; }
+              }
+            };
+            doc.getElementById('dockExportData').click();
+            doc.getElementById('exportModalPdf').click();
+            await wait(160);
+            assert('PDF export includes host-level SMB script in findings and Per-Host Inventory',
+              savedName === 'pdf-hostscript_report.pdf' &&
+              pdfLines.some(l => l.includes('CRITICAL - Host (smb-vuln-ms17-010)')) &&
+              pdfLines.some(l => l.includes('HOST  hostscript') && l.includes('smb-vuln-ms17-010')),
+              pdfLines.join(' | '));
+          } finally {
+            win.jspdf = origJspdf;
+          }
+
+          api.setExportScope('filtered');
+          doc.getElementById('dockClearData').click();
+          doc.getElementById('confirmClearBtn').click();
+          assert('Clear Data resets scan data and exportScope back to full',
+            api.getData().hostCount === 0 && api.getExportScope() === 'full');
 
         } catch (err) {
           failed++;
