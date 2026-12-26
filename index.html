@@ -834,16 +834,16 @@ html[data-theme="light"] a { color: var(--text-01); }
      * @property {PortEntry[]} ports
      * @property {{state:string,count:number,reasons:{reason:string,count:number}[]}[]} extraports
      * @property {{name:string,accuracy:string,classes:Object[]}[]} os
-     * @property {{id:string,output:string}[]} scripts
+     * @property {{id:string,output:string,elems:{key:string,value:string}[]}[]} scripts
      * @property {string} raw
      *
      * @typedef {Object} RiskFinding
      * @property {'critical'|'high'|'medium'|'low'} severity
      * @property {string} label
      * @property {string} note
-     * @property {number} port
+     * @property {number|null} port
      * @property {string} portKey
-     * @property {'port'|'version'|'script'} source
+     * @property {'port'|'version'|'script'|'hostscript'} source
      *
      * @typedef {Object} PortAggregate
      * @property {string} portKey
@@ -872,8 +872,10 @@ html[data-theme="light"] a { color: var(--text-01); }
      * @property {number} services
      * @property {number} tcpRecords
      * @property {number} tcpDistinct
+     * @property {number} tcpDistinctOpen
      * @property {number} udpRecords
      * @property {number} udpDistinct
+     * @property {number} udpDistinctOpen
      */
 
     // Debug logging — flip to true to trace UI wiring
