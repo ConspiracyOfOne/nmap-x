@@ -416,7 +416,22 @@
           const portsButton = doc.getElementById('togglePortsBtn');
           hostButtons[0].click();
           const firstHostRows = doc.querySelectorAll('#ipAccordion .port-row');
+          const firstBody = hostButtons[0].closest('.accordion-item').querySelector('.accordion-body');
+          const opening = firstBody.getAnimations()[0];
+          opening.pause();
+          opening.currentTime = 200;
+          const initialHeight = firstBody.firstElementChild.scrollHeight;
           portsButton.click();
+          const portSlides = firstBody.getAnimations({subtree: true}).filter(a => a.effect.target.matches('.port-slide'));
+          portSlides.forEach(a => { a.pause(); a.currentTime = 200; });
+          opening.currentTime = 399;
+          const beforeFinish = firstBody.offsetHeight;
+          opening.finish();
+          const afterFinish = firstBody.offsetHeight;
+          assert('Host height stays continuous with overlapping port slides',
+            portSlides.length > 0 && afterFinish > initialHeight && Math.abs(afterFinish - beforeFinish) <= 1,
+            beforeFinish + ' -> ' + afterFinish);
+          portSlides.forEach(a => a.finish());
           const expandedPortDetails = Array.from(doc.querySelectorAll('#ipAccordion .port-detail'));
           assert('Expand ports leaves closed hosts unbuilt',
             firstHostRows.length > 0 && expandedPortDetails.length === firstHostRows.length &&
