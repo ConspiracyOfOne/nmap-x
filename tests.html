@@ -557,6 +557,9 @@
           doc.getElementById('chartTabProducts').click();
           doc.getElementById('dockThemeToggle').click();
           checkScrollbar();
+          assert('Only the selected chart view is pressed',
+            doc.querySelectorAll('.chart-tabs [aria-pressed=true]').length === 1 &&
+            doc.getElementById('chartTabProducts').getAttribute('aria-pressed') === 'true');
           const themeAfter2 = doc.documentElement.getAttribute('data-theme');
           assert('Theme toggle switches data-theme cleanly on Vendors and Products chart tabs', themeAfter1 !== themeAfter2);
 
