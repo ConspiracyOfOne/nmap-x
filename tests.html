@@ -425,14 +425,42 @@
           assert('Manual toggle leaves later hosts expanded', portsButton.textContent === 'Collapse ports' &&
             nextDetails.length > 0 && Array.from(nextDetails).every(d => d.classList.contains('expanded')));
           const slide = nextDetails[0].querySelector('.port-slide');
-          const hostStyle = win.getComputedStyle(doc.querySelector('.accordion-body'));
-          const slideStyle = win.getComputedStyle(slide);
-          assert('Ports use the host animation', slideStyle.transitionDuration === hostStyle.transitionDuration &&
-            slideStyle.transitionTimingFunction === hostStyle.transitionTimingFunction &&
-            !expandedPortDetails[0].classList.contains('expanded'));
+          const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          function checkSlide(label, panel, expand){
+            const animation = panel.getAnimations()[0];
+            const full = panel.firstElementChild.offsetHeight;
+            if(!reduced && animation){
+              animation.pause();
+              animation.currentTime = 200;
+              const mid = panel.getBoundingClientRect().height;
+              assert(label + ' moves at 200 ms', animation.effect.getTiming().duration === 400 &&
+                mid > 0 && mid < full && win.getComputedStyle(panel).visibility === 'visible', mid + '/' + full);
+              animation.finish();
+            } else {
+              assert(label + ' skips motion only when requested', reduced && !animation);
+            }
+            assert(label + ' reaches final height', full > 0 && panel.offsetHeight === (expand ? full : 0));
+          }
+          checkSlide('Host expand', hostButtons[1].closest('.accordion-item').querySelector('.accordion-body'), true);
+          portsButton.click();
+          checkSlide('Bulk port collapse', slide, false);
+          const row = nextDetails[0].previousElementSibling;
+          row.click();
+          checkSlide('Port expand', slide, true);
+          row.click();
+          checkSlide('Port collapse', slide, false);
+          portsButton.click();
+          checkSlide('Bulk port expand', slide, true);
           portsButton.click();
           assert('Collapse ports keeps hosts open', !doc.querySelector('.port-detail.expanded') &&
             hostButtons[1].getAttribute('aria-expanded') === 'true');
+          const hostBody = hostButtons[1].closest('.accordion-item').querySelector('.accordion-body');
+          hostButtons[1].click();
+          checkSlide('Host collapse', hostBody, false);
+          doc.getElementById('toggleHostsBtn').click();
+          checkSlide('Bulk host expand', hostBody, true);
+          doc.getElementById('toggleHostsBtn').click();
+          checkSlide('Bulk host collapse', hostBody, false);
           const firstDetailHtml = expandedPortDetails[0].innerHTML;
           assert('Port detail HTML omits blank Extra Info / OS Type rows when empty', !firstDetailHtml.includes('OS Type:</span>'));
 

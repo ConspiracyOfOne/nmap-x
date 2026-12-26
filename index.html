@@ -101,8 +101,8 @@
     .accordion-button[aria-expanded="true"]{background:var(--layer-2)}
     /* Accordion body: animate height for smooth open/close */
     .accordion-body{background:var(--layer-2);padding:0 14px;color:var(--text-02);overflow:hidden;border-radius:0 0 6px 6px}
-    .accordion-body,.port-slide{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows 400ms cubic-bezier(0.4, 0, 0.2, 1),visibility 400ms}
-    .accordion-item:has(.accordion-button[aria-expanded="true"]) .accordion-body,.port-detail.expanded .port-slide{grid-template-rows:1fr;visibility:visible}
+    .accordion-body,.port-slide{height:0;overflow:hidden;visibility:hidden}
+    .accordion-item:has(.accordion-button[aria-expanded="true"]) .accordion-body,.port-detail.expanded .port-slide{height:auto;visibility:visible}
     .accordion-body > div,.port-slide > div{overflow:hidden;min-width:0}
     .data-table .port-detail > td{padding:0;border:0}
     .port-slide .port-details{margin:16px 8px 10px}
@@ -278,7 +278,6 @@
     .export-option-btn:focus-visible{outline:2px solid var(--interactive);outline-offset:2px}
     @media (prefers-reduced-motion: reduce){
       .count-up{animation:none}
-      .accordion-body,.port-slide{transition:none}
     }
 
   /* Cancel buttons should not switch to white text on light backgrounds */
@@ -2222,7 +2221,10 @@ html[data-theme="light"] a { color: var(--text-01); }
           if(!row || ev.target.closest('.svc-link')) return;
           const idx = row.getAttribute('data-port-idx');
           const detail = tableWrapper.querySelector(`.port-detail[data-port-idx="${idx}"]`);
-          if(detail) detail.classList.toggle('expanded');
+          if(detail){
+            const expand = detail.classList.toggle('expanded');
+            slidePanels([detail.querySelector('.port-slide')], expand);
+          }
         });
         body.appendChild(document.createElement('div')).appendChild(inner);
         item.appendChild(header); item.appendChild(body); ipAccordion.appendChild(item);
@@ -2245,6 +2247,7 @@ html[data-theme="light"] a { color: var(--text-01); }
               }
             }, 300);
           }
+          slidePanels([body], !expanded);
           syncToggleLabels();
         });
         copyBtn.addEventListener('click', (ev)=>{ ev.stopPropagation(); copyText(ip, 'Copied ' + ip); });
@@ -3061,23 +3064,49 @@ html[data-theme="light"] a { color: var(--text-01); }
     // Inventory sort
     if(inventorySort) inventorySort.addEventListener('change', (e)=>{ inventorySortKey = e.target.value; renderIPs(); });
 
-    // Expand / collapse all (batched write -> read -> write to avoid layout thrashing)
-    function setAllHosts(expand){
-      document.querySelectorAll('#ipAccordion .accordion-item').forEach(item => {
-        const btn = item.querySelector('.accordion-button');
-        if(expand && btn.getAttribute('aria-expanded') !== 'true') item._buildBody();
-        btn.setAttribute('aria-expanded', String(expand));
+    function slidePanels(panels, expand){
+      // Measure the inner content before starting any animations in a bulk toggle.
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const sizes = panels.map(panel => {
+        const running = panel.getAnimations()[0];
+        const full = panel.firstElementChild.offsetHeight;
+        const from = running ? panel.getBoundingClientRect().height : (expand ? 0 : full);
+        return {panel, running, from, to: expand ? full : 0};
+      });
+      sizes.forEach(({panel, running, from, to}) => {
+        if(running) running.cancel();
+        if(reduced || from === to) return;
+        panel.animate([
+          {height: from + 'px', visibility: 'visible'},
+          {height: to + 'px', visibility: 'visible'}
+        ], {duration: 400, easing: 'cubic-bezier(0.4, 0, 0.2, 1)'});
       });
     }
-    function setPortDetails(item){
+
+    function setAllHosts(expand){
+      const panels = [];
+      document.querySelectorAll('#ipAccordion .accordion-item').forEach(item => {
+        const btn = item.querySelector('.accordion-button');
+        if(btn.getAttribute('aria-expanded') === String(expand)) return;
+        if(expand) item._buildBody();
+        panels.push(item.querySelector('.accordion-body'));
+        btn.setAttribute('aria-expanded', String(expand));
+      });
+      slidePanels(panels, expand);
+    }
+    function setPortDetails(item, panels){
       item.querySelectorAll('.port-detail').forEach(d => {
+        if(d.classList.contains('expanded') === expandPorts) return;
         d.classList.toggle('expanded', expandPorts);
+        if(panels) panels.push(d.querySelector('.port-slide'));
       });
     }
     function setAllPorts(expand){
       expandPorts = expand;
       const buttons = document.querySelectorAll('#ipAccordion .accordion-button[aria-expanded="true"]');
-      buttons.forEach(btn => setPortDetails(btn.closest('.accordion-item')));
+      const panels = [];
+      buttons.forEach(btn => setPortDetails(btn.closest('.accordion-item'), panels));
+      slidePanels(panels, expand);
     }
     const toggleHostsBtn = document.getElementById('toggleHostsBtn');
     const togglePortsBtn = document.getElementById('togglePortsBtn');
