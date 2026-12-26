@@ -26,6 +26,7 @@
       --interactive-hover:#2563eb; /* blue-600 */
       --accent:#f1c21b;      /* amber-400 */
       --border:#475569;      /* slate-600 */
+      --support-error:#da1e28;
       font-family: 'JetBrains Mono', 'Google Sans', 'Fira Sans', 'Open Sans', sans-serif;
       font-size:14px;
     }
@@ -580,11 +581,20 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     /* Print */
     @media print {
-      .action-toolbar, .floating-github, .overflow-menu, .modal-overlay, .export-modal, .shortcuts-modal, .loading-overlay { display: none !important; }
-      body { background: #fff; color: #000; }
-      .container { max-width: 100%; margin: 0; }
-      .panel { border: 1px solid #ccc; break-inside: avoid; }
-      a { color: #000; text-decoration: underline; }
+      :root, [data-theme="light"] {
+        --bg:#ffffff;
+        --layer:#ffffff;
+        --layer-2:#f8fafc;
+        --text-01:#0f172a;
+        --text-02:#475569;
+        --border:#cbd5e1;
+      }
+      .action-toolbar, .controls, .drop-zone, .modal-overlay, .export-modal, .shortcuts-modal, .loading-overlay { display: none !important; }
+      body, html { background: #fff !important; color: #000 !important; height: auto !important; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .panel { border: 1px solid #ccc; break-inside: avoid; background: #fff !important; }
+      #ipAccordion, #vulnList, .list-group, #portsTableWrapper { max-height: none !important; overflow: visible !important; }
+      a { color: #000 !important; text-decoration: underline; }
     }
 
   </style>
@@ -606,23 +616,15 @@ html[data-theme="light"] a { color: var(--text-01); }
         <span id="scanDate"></span>
       </div>
 
-      <div class="controls" role="region" aria-label="controls" style="position:absolute;left:-9999px;opacity:0">
-        <!-- Hidden buttons for dock to trigger -->
-        <button id="loadExample"></button>
-        <button id="exportJson"></button>
-        <button id="exportCsv"></button>
-        <button id="exportPdf"></button>
-        <button id="clearData"></button>
-        
-        <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme">
-          <svg viewBox="0 0 24 24" class="theme-icon-dark"><path d="M9 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm6.219 1.781a1 1 0 011.414 0l.707.707a1 1 0 11-1.414 1.414l-.707-.707a1 1 0 010-1.414zM12 7a5 5 0 100 10 5 5 0 000-10zm-7 4a1 1 0 100 2H3a1 1 0 100-2h2zm13 0a1 1 0 110 2h-2a1 1 0 110-2h2zM7.05 16.95a1 1 0 011.414 0l.707.707a1 1 0 11-1.414 1.414l-.707-.707a1 1 0 010-1.414zm9.9 0a1 1 0 011.414 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707zM9 19a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1z"/></svg>
-          <svg viewBox="0 0 24 24" class="theme-icon-light" style="display:none"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-        </button>
-        <button id="keyboardHelp" class="btn-ghost tooltip" data-tooltip="Keyboard shortcuts" aria-label="Keyboard shortcuts">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 13A6 6 0 118 2a6 6 0 010 12zm-.5-9h1v5h-1V5zm0 6h1v1h-1v-1z"/>
-          </svg>
-        </button>
+      <div class="controls" aria-hidden="true" style="display:none">
+        <!-- Hidden programmatic trigger hooks -->
+        <button id="loadExample" tabindex="-1"></button>
+        <button id="exportJson" tabindex="-1"></button>
+        <button id="exportCsv" tabindex="-1"></button>
+        <button id="exportPdf" tabindex="-1"></button>
+        <button id="clearData" tabindex="-1"></button>
+        <button id="themeToggle" class="theme-toggle" tabindex="-1" aria-label="Toggle theme"></button>
+        <button id="keyboardHelp" class="btn-ghost" tabindex="-1" aria-label="Keyboard shortcuts"></button>
       </div>
     </header>
 
@@ -727,7 +729,7 @@ html[data-theme="light"] a { color: var(--text-01); }
 <div id="vulnList" class="list-group" style="max-height:30vh;overflow:auto"></div>
           </div>
 
-          <div style="max-height:50vh;overflow:auto">
+          <div id="portsTableWrapper" style="max-height:50vh;overflow:auto">
             <table id="portsTable" class="data-table">
               <thead>
                 <tr>
@@ -794,6 +796,11 @@ html[data-theme="light"] a { color: var(--text-01); }
     <div class="export-modal" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
       <div class="export-modal-content">
         <h3 id="exportModalTitle">Export Data</h3>
+        <div class="export-scope" role="group" aria-label="Export scope" style="display:flex;gap:6px;margin-bottom:8px">
+          <button type="button" class="btn-ghost" id="exportScopeFull" data-scope="full" aria-pressed="true" style="flex:1;font-size:12.5px;padding:8px 10px;background:var(--interactive);color:#fff;border-color:var(--interactive)">Full Scan</button>
+          <button type="button" class="btn-ghost" id="exportScopeFiltered" data-scope="filtered" aria-pressed="false" style="flex:1;font-size:12.5px;padding:8px 10px">Active Filter</button>
+        </div>
+        <div id="exportScopeHint" class="small-muted" style="font-size:12px;margin-bottom:12px"></div>
         <div class="export-options">
           <button class="export-option-btn" id="exportModalJson">
             <svg viewBox="0 0 16 16" fill="currentColor">
@@ -889,7 +896,7 @@ html[data-theme="light"] a { color: var(--text-01); }
   <div id="loadingOverlay" class="loading-overlay">
     <div class="loading-content">
       <div class="spinner"></div>
-      <div style="margin-top:16px;color:var(--text-01);text-align:center">Parsing XML...</div>
+      <div id="loadingText" style="margin-top:16px;color:var(--text-01);text-align:center">Parsing XML...</div>
     </div>
   </div>
 
@@ -999,11 +1006,10 @@ html[data-theme="light"] a { color: var(--text-01); }
     const log = (...args) => { if(DEBUG) console.log(...args); };
 
     // Data model
-    let DATA = {ips:{}, ports:{}, services:{}, hostCount:0};
+    let DATA = {ips:{}, ports:{}, services:{}, hostCount:0, hostsDown:0, downHosts:[], extraports:{}, scanInfo:{}, metrics:null, portNumbers:{}};
     let ACTIVE_FILTER = {type:null, key:null};
     let showClosedPorts = false;
-    let servicesChart = null;
-    let vendorsChart = null;
+    let activeChart = null;
     // IPs currently rendered in the inventory (respects filter + search)
     let VISIBLE_IPS = [];
     let portsSort = {key:'count', dir:'desc'};
@@ -1011,6 +1017,8 @@ html[data-theme="light"] a { color: var(--text-01); }
     let inventorySortKey = 'ip';
     let ACTIVE_PORT_KEYS = new Set();
     let showAllPorts = false;
+    let exportScope = 'full';
+    let currentRawXml = '';
     // ============================================================================
     // ELEMENT REFERENCES - Query all DOM elements needed for the application
     // ============================================================================
@@ -1080,7 +1088,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       {port:25,  proto:'tcp', severity:'medium',   label:'SMTP',         note:'Email relay / open-relay exposure'},
       {port:135, proto:'tcp', severity:'high',     label:'MS-RPC',       note:'Remote code execution surface'},
       {port:139, proto:'tcp', severity:'high',     label:'NetBIOS',      note:'Information disclosure'},
-      {port:445, proto:'tcp', severity:'critical', label:'SMB',          note:'EternalBlue / SMBGhost exposure', scripts:['smb-vuln-ms17-010','smb-vuln-ms08-067','smb-vuln-ms10-054']},
+      {port:445, proto:'tcp', severity:'critical', label:'SMB',          note:'EternalBlue / SMBGhost exposure'},
       {port:1433,proto:'tcp', severity:'high',     label:'MSSQL',        note:'Database exposure / SQL injection'},
       {port:3306,proto:'tcp', severity:'high',     label:'MySQL',        note:'Database exposure'},
       {port:3389,proto:'tcp', severity:'high',     label:'RDP',          note:'Brute-force target'},
@@ -1095,27 +1103,49 @@ html[data-theme="light"] a { color: var(--text-01); }
       {port:110, proto:'tcp', severity:'medium',   label:'POP3',         note:'Unencrypted mail retrieval'},
       {port:143, proto:'tcp', severity:'medium',   label:'IMAP',         note:'Unencrypted mail retrieval'}
     ];
-    const NSE_CRITICAL = ['smb-vuln-ms17-010','smb-vuln-ms08-067','ssl-heartbleed','http-vuln-cve2017-5638','ftp-anon'];
+    const NSE_CRITICAL = ['smb-vuln-ms17-010','smb-vuln-ms08-067','smb-vuln-ms10-054','ssl-heartbleed','http-vuln-cve2017-5638','ftp-anon'];
     const EOL_RULES = [
-      {product:'nginx',    minMajor:1, minMinor:20, note:'nginx < 1.20 is EOL'},
-      {product:'OpenSSH',  minMajor:8, minMinor:0,  note:'OpenSSH < 8.0 is EOL'},
-      {product:'Apache',   minMajor:2, minMinor:4,  note:'Apache httpd < 2.4.50 has known CVEs'},
-      {product:'MySQL',    minMajor:8, minMinor:0,  note:'MySQL < 8.0 is EOL'},
-      {product:'PostgreSQL',minMajor:12,minMinor:0, note:'PostgreSQL < 12 is EOL'},
-      {product:'Redis',    minMajor:6, minMinor:2,  note:'Redis < 6.2 is EOL'}
+      {product:'nginx',        minMajor:1, minMinor:20, minPatch:0,  note:'nginx < 1.20 is EOL'},
+      {product:'OpenSSH',      minMajor:8, minMinor:0,  minPatch:0,  note:'OpenSSH < 8.0 is EOL'},
+      {product:'Apache httpd', minMajor:2, minMinor:4,  minPatch:50, matchAlt:'apache', exclude:'tomcat', note:'Apache httpd < 2.4.50 has known CVEs'},
+      {product:'MySQL',        minMajor:8, minMinor:0,  minPatch:0,  note:'MySQL < 8.0 is EOL'},
+      {product:'PostgreSQL',   minMajor:12,minMinor:0,  minPatch:0,  note:'PostgreSQL < 12 is EOL'},
+      {product:'Redis',        minMajor:6, minMinor:2,  minPatch:0,  note:'Redis < 6.2 is EOL'}
     ];
     function isEol(product, version){
-      const rule = EOL_RULES.find(r => product.toLowerCase().includes(r.product.toLowerCase()));
+      if(!product || !version) return null;
+      const pLower = String(product).toLowerCase();
+      const rule = EOL_RULES.find(r => {
+        if(r.exclude && pLower.includes(r.exclude)) return false;
+        return pLower.includes(r.product.toLowerCase()) || (r.matchAlt && pLower.includes(r.matchAlt));
+      });
       if(!rule) return null;
-      const m = String(version).match(/^(\d+)\.(\d+)/);
+      const m = String(version).match(/^(\d+)\.(\d+)(?:\.(\d+))?/);
       if(!m) return null;
-      const maj = parseInt(m[1],10), min = parseInt(m[2],10);
-      if(maj < rule.minMajor || (maj === rule.minMajor && min < rule.minMinor)) return rule.note;
+      const maj = parseInt(m[1],10), min = parseInt(m[2],10), patch = m[3] !== undefined ? parseInt(m[3],10) : 0;
+      const minPatch = rule.minPatch || 0;
+      if(maj < rule.minMajor) return rule.note;
+      if(maj === rule.minMajor && min < rule.minMinor) return rule.note;
+      if(maj === rule.minMajor && min === rule.minMinor && patch < minPatch) return rule.note;
       return null;
     }
   // Helpers
   const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const escapeHtml = s => String(s||'').replace(/[&<>"']/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]);
+
+  function formatServiceAttrs(p){
+    const svcBits = [];
+    if(p.method) svcBits.push(`method=${p.method}`);
+    if(p.conf) svcBits.push(`conf=${p.conf}`);
+    if(p.tunnel) svcBits.push(`tunnel=${p.tunnel}`);
+    if(p.svcProto) svcBits.push(`proto=${p.svcProto}`);
+    if(p.rpcnum) svcBits.push(`rpcnum=${p.rpcnum}`);
+    if(p.lowver) svcBits.push(`lowver=${p.lowver}`);
+    if(p.highver) svcBits.push(`highver=${p.highver}`);
+    if(p.hostname) svcBits.push(`hostname=${p.hostname}`);
+    if(p.devicetype) svcBits.push(`devicetype=${p.devicetype}`);
+    return svcBits.join(' ');
+  }
 
   // Structured port details: one labelled field per line, script output preserved verbatim.
   // NSE script text: prefer the output attribute, fall back to <elem> children.
@@ -1145,11 +1175,11 @@ html[data-theme="light"] a { color: var(--text-01); }
     const line = (label, value) => {
       lines.push(`<div class="detail-line"><span class="detail-label">${label}:</span> <span class="detail-value">${escapeHtml(value)}</span></div>`);
     };
-    line('Service', p.svc || '');
-    line('Product', p.product || '');
-    line('Version', p.version || '');
-    line('Extra Info', p.extrainfo || '');
-    line('OS Type', p.ostype || '');
+    line('Service', p.svc || '(unknown)');
+    if(p.product) line('Product', p.product);
+    if(p.version) line('Version', p.version);
+    if(p.extrainfo) line('Extra Info', p.extrainfo);
+    if(p.ostype) line('OS Type', p.ostype);
     if(p.state){
       const bits = [];
       if(p.reason) bits.push(`reason ${p.reason}`);
@@ -1158,17 +1188,8 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
     if(p.owner) line('Owner', p.owner);
     if(Array.isArray(p.cpe) && p.cpe.length) line('CPE', p.cpe.join(', '));
-    const svcBits = [];
-    if(p.method) svcBits.push(`method=${p.method}`);
-    if(p.conf) svcBits.push(`conf=${p.conf}`);
-    if(p.tunnel) svcBits.push(`tunnel=${p.tunnel}`);
-    if(p.svcProto) svcBits.push(`proto=${p.svcProto}`);
-    if(p.rpcnum) svcBits.push(`rpcnum=${p.rpcnum}`);
-    if(p.lowver) svcBits.push(`lowver=${p.lowver}`);
-    if(p.highver) svcBits.push(`highver=${p.highver}`);
-    if(p.hostname) svcBits.push(`hostname=${p.hostname}`);
-    if(p.devicetype) svcBits.push(`devicetype=${p.devicetype}`);
-    if(svcBits.length) line('Service attrs', svcBits.join(' '));
+    const svcAttrs = formatServiceAttrs(p);
+    if(svcAttrs) line('Service attrs', svcAttrs);
     if(p.servicefp) line('Service FP', p.servicefp);
     (Array.isArray(p.scripts) ? p.scripts : []).forEach(s => {
       const out = scriptOutputText(s);
@@ -1217,17 +1238,8 @@ html[data-theme="light"] a { color: var(--text-01); }
         out.push(`  state reason: ${p.reason || 'unknown'}${p.reasonTtl ? ` (ttl ${p.reasonTtl})` : ''}`);
       }
       if(p.owner) out.push(`  owner: ${p.owner}`);
-      const svcBits = [];
-      if(p.method) svcBits.push(`method=${p.method}`);
-      if(p.conf) svcBits.push(`conf=${p.conf}`);
-      if(p.tunnel) svcBits.push(`tunnel=${p.tunnel}`);
-      if(p.svcProto) svcBits.push(`proto=${p.svcProto}`);
-      if(p.rpcnum) svcBits.push(`rpcnum=${p.rpcnum}`);
-      if(p.lowver) svcBits.push(`lowver=${p.lowver}`);
-      if(p.highver) svcBits.push(`highver=${p.highver}`);
-      if(p.hostname) svcBits.push(`hostname=${p.hostname}`);
-      if(p.devicetype) svcBits.push(`devicetype=${p.devicetype}`);
-      if(svcBits.length) out.push(`  service: ${svcBits.join(' ')}`);
+      const svcAttrs = formatServiceAttrs(p);
+      if(svcAttrs) out.push(`  service: ${svcAttrs}`);
       if(p.servicefp) out.push(`  servicefp: ${p.servicefp}`);
       if(p.cpe && p.cpe.length) out.push(`  CPE: ${p.cpe.join(', ')}`);
       (p.scripts || []).forEach(s => out.push(formatScriptBlock(s.id, s)));
@@ -1258,7 +1270,11 @@ html[data-theme="light"] a { color: var(--text-01); }
   }
 
     // Show/hide loading
-    function showLoading(){ loadingOverlay.classList.add('active'); }
+    const loadingTextEl = document.getElementById('loadingText');
+    function showLoading(msg = 'Parsing XML...'){
+      if(loadingTextEl) loadingTextEl.textContent = msg;
+      loadingOverlay.classList.add('active');
+    }
     function hideLoading(){ loadingOverlay.classList.remove('active'); }
 
     // ARIA announcements
@@ -1275,42 +1291,40 @@ html[data-theme="light"] a { color: var(--text-01); }
       setTimeout(()=> element.classList.remove('count-up'), 400);
     }
 
-    // Theme handling
+    // Theme handling (guarded against restricted localStorage environments)
+    const MOON_SVG = '<svg viewBox="0 0 24.00 24.00" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#ffffff" stroke-width="0.00024000000000000003" transform="matrix(1, 0, 0, 1, 0, 0)rotate(0)"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#CCCCCC" stroke-width="0.384"></g><g id="SVGRepo_iconCarrier"> <path d="M21.0672 11.8568L20.4253 11.469L21.0672 11.8568ZM12.1432 2.93276L11.7553 2.29085V2.29085L12.1432 2.93276ZM21.25 12C21.25 17.1086 17.1086 21.25 12 21.25V22.75C17.9371 22.75 22.75 17.9371 22.75 12H21.25ZM12 21.25C6.89137 21.25 2.75 17.1086 2.75 12H1.25C1.25 17.9371 6.06294 22.75 12 22.75V21.25ZM2.75 12C2.75 6.89137 6.89137 2.75 12 2.75V1.25C6.06294 1.25 1.25 6.06294 1.25 12H2.75ZM15.5 14.25C12.3244 14.25 9.75 11.6756 9.75 8.5H8.25C8.25 12.5041 11.4959 15.75 15.5 15.75V14.25ZM20.4253 11.469C19.4172 13.1373 17.5882 14.25 15.5 14.25V15.75C18.1349 15.75 20.4407 14.3439 21.7092 12.2447L20.4253 11.469ZM9.75 8.5C9.75 6.41182 10.8627 4.5828 12.531 3.57467L11.7553 2.29085C9.65609 3.5593 8.25 5.86509 8.25 8.5H9.75ZM12 2.75C11.9115 2.75 11.8077 2.71008 11.7324 2.63168C11.6686 2.56527 11.6538 2.50244 11.6503 2.47703C11.6461 2.44587 11.6482 2.35557 11.7553 2.29085L12.531 3.57467C13.0342 3.27065 13.196 2.71398 13.1368 2.27627C13.0754 1.82126 12.7166 1.25 12 1.25V2.75ZM21.7092 12.2447C21.6444 12.3518 21.5541 12.3539 21.523 12.3497C21.4976 12.3462 21.4347 12.3314 21.3683 12.2676C21.2899 12.1923 21.25 12.0885 21.25 12H22.75C22.75 11.2834 22.1787 10.9246 21.7237 10.8632C21.286 10.804 20.7293 10.9658 20.4253 11.469L21.7092 12.2447Z" fill="#1C274C"></path> </g></svg>';
+    const SUN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><circle cx="12" cy="12" r="5"/><path d="M12 2V4"/><path d="M12 20V22"/><path d="M4 12L2 12"/><path d="M22 12L20 12"/><path d="M19.7778 4.22266L17.5558 6.25424"/><path d="M4.22217 4.22266L6.44418 6.25424"/><path d="M6.44434 17.5557L4.22211 19.7779"/><path d="M19.7778 19.7773L17.5558 17.5551"/></svg>';
+    function getSavedTheme(){
+      try { return localStorage.getItem('theme'); } catch(_) { return null; }
+    }
+    function setSavedTheme(val){
+      try { localStorage.setItem('theme', val); } catch(_) {}
+    }
+    function updateThemeBtnIcon(theme){
+      const themeBtn = document.getElementById('dockThemeToggle');
+      if(themeBtn){
+        themeBtn.innerHTML = (theme === 'light' ? MOON_SVG : SUN_SVG) + '<span class="dock-btn-text">Theme</span>';
+      }
+    }
     function toggleTheme(){
       const current = document.documentElement.getAttribute('data-theme') || 'dark';
       const next = current === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('theme', next);
-      
-      // Update theme button icon
-      const themeBtn = document.getElementById('dockThemeToggle');
-      if(themeBtn){
-        const moonSvg = '<svg viewBox="0 0 24.00 24.00" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#ffffff" stroke-width="0.00024000000000000003" transform="matrix(1, 0, 0, 1, 0, 0)rotate(0)"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#CCCCCC" stroke-width="0.384"></g><g id="SVGRepo_iconCarrier"> <path d="M21.0672 11.8568L20.4253 11.469L21.0672 11.8568ZM12.1432 2.93276L11.7553 2.29085V2.29085L12.1432 2.93276ZM21.25 12C21.25 17.1086 17.1086 21.25 12 21.25V22.75C17.9371 22.75 22.75 17.9371 22.75 12H21.25ZM12 21.25C6.89137 21.25 2.75 17.1086 2.75 12H1.25C1.25 17.9371 6.06294 22.75 12 22.75V21.25ZM2.75 12C2.75 6.89137 6.89137 2.75 12 2.75V1.25C6.06294 1.25 1.25 6.06294 1.25 12H2.75ZM15.5 14.25C12.3244 14.25 9.75 11.6756 9.75 8.5H8.25C8.25 12.5041 11.4959 15.75 15.5 15.75V14.25ZM20.4253 11.469C19.4172 13.1373 17.5882 14.25 15.5 14.25V15.75C18.1349 15.75 20.4407 14.3439 21.7092 12.2447L20.4253 11.469ZM9.75 8.5C9.75 6.41182 10.8627 4.5828 12.531 3.57467L11.7553 2.29085C9.65609 3.5593 8.25 5.86509 8.25 8.5H9.75ZM12 2.75C11.9115 2.75 11.8077 2.71008 11.7324 2.63168C11.6686 2.56527 11.6538 2.50244 11.6503 2.47703C11.6461 2.44587 11.6482 2.35557 11.7553 2.29085L12.531 3.57467C13.0342 3.27065 13.196 2.71398 13.1368 2.27627C13.0754 1.82126 12.7166 1.25 12 1.25V2.75ZM21.7092 12.2447C21.6444 12.3518 21.5541 12.3539 21.523 12.3497C21.4976 12.3462 21.4347 12.3314 21.3683 12.2676C21.2899 12.1923 21.25 12.0885 21.25 12H22.75C22.75 11.2834 22.1787 10.9246 21.7237 10.8632C21.286 10.804 20.7293 10.9658 20.4253 11.469L21.7092 12.2447Z" fill="#1C274C"></path> </g></svg>';
-        const sunSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><circle cx="12" cy="12" r="5"/><path d="M12 2V4"/><path d="M12 20V22"/><path d="M4 12L2 12"/><path d="M22 12L20 12"/><path d="M19.7778 4.22266L17.5558 6.25424"/><path d="M4.22217 4.22266L6.44418 6.25424"/><path d="M6.44434 17.5557L4.22211 19.7779"/><path d="M19.7778 19.7773L17.5558 17.5551"/></svg>';
-        themeBtn.innerHTML = next === 'light' ? moonSvg + '<span class="dock-btn-text">Theme</span>' : sunSvg + '<span class="dock-btn-text">Theme</span>';
-      }
-      
-      // Re-render charts with updated theme colors
-      if(servicesChart){
+      setSavedTheme(next);
+      updateThemeBtnIcon(next);
+      if(activeChart){
         renderServices();
       }
-      
       announce(`Switched to ${next} mode`);
     }
 
     // Initialize theme from localStorage (fall back to OS preference on first visit)
-    const savedTheme = localStorage.getItem('theme');
+    const savedTheme = getSavedTheme();
     const initialTheme = savedTheme || ((window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark');
     if(initialTheme === 'light'){
       document.documentElement.setAttribute('data-theme', 'light');
     }
-    // Set initial theme icon
-    const themeBtn = document.getElementById('dockThemeToggle');
-    if(themeBtn){
-      const moonSvg = '<svg viewBox="0 0 24.00 24.00" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#ffffff" stroke-width="0.00024000000000000003" transform="matrix(1, 0, 0, 1, 0, 0)rotate(0)"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#CCCCCC" stroke-width="0.384"></g><g id="SVGRepo_iconCarrier"> <path d="M21.0672 11.8568L20.4253 11.469L21.0672 11.8568ZM12.1432 2.93276L11.7553 2.29085V2.29085L12.1432 2.93276ZM21.25 12C21.25 17.1086 17.1086 21.25 12 21.25V22.75C17.9371 22.75 22.75 17.9371 22.75 12H21.25ZM12 21.25C6.89137 21.25 2.75 17.1086 2.75 12H1.25C1.25 17.9371 6.06294 22.75 12 22.75V21.25ZM2.75 12C2.75 6.89137 6.89137 2.75 12 2.75V1.25C6.06294 1.25 1.25 6.06294 1.25 12H2.75ZM15.5 14.25C12.3244 14.25 9.75 11.6756 9.75 8.5H8.25C8.25 12.5041 11.4959 15.75 15.5 15.75V14.25ZM20.4253 11.469C19.4172 13.1373 17.5882 14.25 15.5 14.25V15.75C18.1349 15.75 20.4407 14.3439 21.7092 12.2447L20.4253 11.469ZM9.75 8.5C9.75 6.41182 10.8627 4.5828 12.531 3.57467L11.7553 2.29085C9.65609 3.5593 8.25 5.86509 8.25 8.5H9.75ZM12 2.75C11.9115 2.75 11.8077 2.71008 11.7324 2.63168C11.6686 2.56527 11.6538 2.50244 11.6503 2.47703C11.6461 2.44587 11.6482 2.35557 11.7553 2.29085L12.531 3.57467C13.0342 3.27065 13.196 2.71398 13.1368 2.27627C13.0754 1.82126 12.7166 1.25 12 1.25V2.75ZM21.7092 12.2447C21.6444 12.3518 21.5541 12.3539 21.523 12.3497C21.4976 12.3462 21.4347 12.3314 21.3683 12.2676C21.2899 12.1923 21.25 12.0885 21.25 12H22.75C22.75 11.2834 22.1787 10.9246 21.7237 10.8632C21.286 10.804 20.7293 10.9658 20.4253 11.469L21.7092 12.2447Z" fill="#1C274C"></path> </g></svg>';
-      const sunSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><circle cx="12" cy="12" r="5"/><path d="M12 2V4"/><path d="M12 20V22"/><path d="M4 12L2 12"/><path d="M22 12L20 12"/><path d="M19.7778 4.22266L17.5558 6.25424"/><path d="M4.22217 4.22266L6.44418 6.25424"/><path d="M6.44434 17.5557L4.22211 19.7779"/><path d="M19.7778 19.7773L17.5558 17.5551"/></svg>';
-      themeBtn.innerHTML = (initialTheme === 'light' ? moonSvg : sunSvg) + '<span class="dock-btn-text">Theme</span>';
-    }
+    updateThemeBtnIcon(initialTheme);
 
     // Modal registry — shared open/close, Esc, backdrop, focus trap and scroll lock
     const MODAL_IDS = ['rawModal','exportModal','clearConfirmModal','shortcutsModal'];
@@ -1359,12 +1373,13 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
 
     function openRawModal(ip, xmlContent){
+      currentRawXml = String(xmlContent || '');
       modalTitle.textContent = `Raw XML — ${ip}`;
       copyRawXml.style.display = '';
       copyFormattedText.style.display = 'none';
       modalXml.classList.remove('formatted-text');
       modalXml.innerHTML = '<code></code>';
-      modalXml.querySelector('code').innerHTML = syntaxHighlightXml(xmlContent);
+      modalXml.querySelector('code').innerHTML = syntaxHighlightXml(currentRawXml);
       openModalEl(rawModal, copyRawXml);
     }
 
@@ -1388,20 +1403,22 @@ html[data-theme="light"] a { color: var(--text-01); }
     });
 
     function syntaxHighlightXml(xml){
-      // Simple XML syntax highlighting
-      return xml
+      // Single-pass XML syntax highlighting so generated <span class="..."> attributes are never re-matched
+      const escaped = String(xml || '')
+        .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/(&lt;\/?[\w:]+)([\s>])/g, '<span class="xml-tag">$1</span>$2')
-        .replace(/([\w:]+)=/g, '<span class="xml-attr">$1</span>=')
-        .replace(/="([^"]*)"/g, '=<span class="xml-value">"$1"</span>')
-        .replace(/(&lt;!--.*?--&gt;)/g, '<span class="xml-comment">$1</span>');
+        .replace(/>/g, '&gt;');
+      return escaped.replace(/(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?[\w:-]+)([\s\S]*?)(\/?&gt;)/g, (m, comment, tagOpen, attrs, tagClose) => {
+        if(comment) return `<span class="xml-comment">${comment}</span>`;
+        const highlightedAttrs = attrs.replace(/([\w:-]+)=("[^"]*"|'[^']*')/g, '<span class="xml-attr">$1</span>=<span class="xml-value">$2</span>');
+        return `<span class="xml-tag">${tagOpen}</span>${highlightedAttrs}<span class="xml-tag">${tagClose}</span>`;
+      });
     }
 
     // Wire up modals
     modalClose.addEventListener('click', ()=> closeModalEl(rawModal));
     copyRawXml.addEventListener('click', ()=>{
-      const code = modalXml.querySelector('code').textContent;
+      const code = currentRawXml || modalXml.querySelector('code').textContent;
       copyText(code, 'Raw XML copied');
     });
     copyFormattedText.addEventListener('click', ()=>{
@@ -1445,7 +1462,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       if(toggleClosedPorts) toggleClosedPorts.innerHTML = showClosedPorts ? icon + ' Hide Closed' : icon + ' Show Closed';
     }
     function reset(){ 
-      DATA={ips:{},ports:{},services:{},hostCount:0,scanInfo:{}}; 
+      DATA={ips:{},ports:{},services:{},hostCount:0,hostsDown:0,downHosts:[],extraports:{},scanInfo:{},metrics:null,portNumbers:{}}; 
       ACTIVE_FILTER={type:null,key:null}; 
       VISIBLE_IPS=[];
       ACTIVE_PORT_KEYS.clear();
@@ -1459,37 +1476,101 @@ html[data-theme="light"] a { color: var(--text-01); }
       if(searchInput) searchInput.value = '';
       if(searchResults) searchResults.style.display = 'none';
       if(clearSearch) clearSearch.style.display = 'none';
-      if(servicesChart){ servicesChart.destroy(); servicesChart=null; }
-      if(vendorsChart){ vendorsChart.destroy(); vendorsChart=null; }
+      if(activeChart){ activeChart.destroy(); activeChart=null; }
       const portsTableBody = document.getElementById('portsTableBody');
       if(portsTableBody) portsTableBody.innerHTML=''; 
       ipAccordion.innerHTML=''; 
       vulnList.innerHTML='';
-      statHosts.textContent='0'; 
-      statOpenPorts.textContent='0'; 
+      if(statHosts) statHosts.textContent='0'; 
+      if(statOpenPorts) statOpenPorts.textContent='0'; 
+      if(statTcp) statTcp.textContent='0';
+      if(statUdp) statUdp.textContent='0';
+      if(fileName) fileName.textContent='';
+      if(scanDate) scanDate.textContent='';
       emptyState.style.display = 'flex';
       mainContent.style.display = 'none';
       fileInfo.classList.remove('active');
       vulnSection.style.display = 'none';
       clearData.style.display = 'none';
-      dropZone.style.display = 'none';
+      if(dropZone) dropZone.style.display = 'none';
       document.getElementById('dockClearData').style.display = 'none';
       syncToggleLabels();
     }
 
+    function aggregatePort(next, ip, port, proto, state, svc, svcKey, portKey){
+      if(!next.ports[portKey]) next.ports[portKey] = {portKey, port, proto, totalIps: new Set(), openIps: new Set(), services: {}};
+      next.ports[portKey].totalIps.add(ip);
+      if(state === 'open') next.ports[portKey].openIps.add(ip);
+      if(!next.ports[portKey].services[svcKey]) next.ports[portKey].services[svcKey] = {count:0, ips: new Set(), svcName: svc};
+      next.ports[portKey].services[svcKey].count += 1;
+      next.ports[portKey].services[svcKey].ips.add(ip);
+      if(!next.services[svcKey]) next.services[svcKey] = {name: svcKey, svcName: svc, count:0, ports: new Set()};
+      next.services[svcKey].count += 1;
+      next.services[svcKey].ports.add(portKey);
+    }
+
+    function finalizeDatasetAggregates(next){
+      Object.values(next.ports).forEach(p => {
+        p.total = p.totalIps.size;
+        p.open = p.openIps.size;
+        p.ipList = Array.from(p.totalIps);
+        if(!next.portNumbers[p.port]) next.portNumbers[p.port] = {port: p.port, openHosts: new Set(), protos: new Set(), services: new Set()};
+        next.portNumbers[p.port].protos.add(p.proto);
+        Object.keys(p.services).forEach(k => next.portNumbers[p.port].services.add(k));
+        p.openIps.forEach(ip => next.portNumbers[p.port].openHosts.add(ip));
+        delete p.totalIps;
+        delete p.openIps;
+        Object.keys(p.services).forEach(k => p.services[k].ips = Array.from(p.services[k].ips));
+        const serviceEntries = Object.entries(p.services);
+        if(serviceEntries.length > 0) {
+          const mostCommon = serviceEntries.sort((a,b) => b[1].count - a[1].count)[0];
+          p.service = mostCommon[0];
+          p.serviceName = p.services[mostCommon[0]].svcName || mostCommon[0].split(' | ')[0];
+        } else {
+          p.serviceName = '-';
+        }
+      });
+      Object.values(next.services).forEach(s => s.ports = Array.from(s.ports));
+      Object.values(next.portNumbers).forEach(pn => {
+        pn.openHosts = Array.from(pn.openHosts);
+        pn.protos = Array.from(pn.protos);
+        pn.services = Array.from(pn.services);
+      });
+      const tcpKeys = Object.keys(next.ports).filter(k => k.endsWith('/tcp'));
+      const udpKeys = Object.keys(next.ports).filter(k => k.endsWith('/udp'));
+      next.metrics = {
+        hosts: next.hostCount,
+        hostsDown: next.hostsDown,
+        uniquePorts: new Set(Object.keys(next.ports).map(k => k.split('/')[0])).size,
+        portProtoPairs: Object.keys(next.ports).length,
+        uniqueOpenPorts: new Set(Object.values(next.ports).filter(p => p.open > 0).map(p => p.port)).size,
+        openEntries: Object.values(next.ports).reduce((a,b) => a + (b.open||0), 0),
+        services: new Set(Object.values(next.services).map(s => s.svcName)).size,
+        tcpRecords: tcpKeys.reduce((a,k) => a + (next.ports[k].total || 0), 0),
+        tcpDistinct: new Set(tcpKeys.map(k => k.split('/')[0])).size,
+        tcpDistinctOpen: new Set(Object.values(next.ports).filter(p => p.open > 0 && p.proto === 'tcp').map(p => p.port)).size,
+        udpRecords: udpKeys.reduce((a,k) => a + (next.ports[k].total || 0), 0),
+        udpDistinct: new Set(udpKeys.map(k => k.split('/')[0])).size,
+        udpDistinctOpen: new Set(Object.values(next.ports).filter(p => p.open > 0 && p.proto === 'udp').map(p => p.port)).size
+      };
+      return next;
+    }
+
     function parseNmapXml(xmlText, filename='scan.xml'){
-      showLoading();
-      currentFileName = filename;
+      showLoading('Parsing XML...');
 
       setTimeout(()=>{
         try {
-          reset();
+          // Validate XML before calling reset() so a failed upload does not destroy existing scan data
           const parser = new DOMParser();
           const doc = parser.parseFromString(xmlText, 'application/xml');
           const parserError = doc.querySelector('parsererror');
           if(parserError) throw new Error('Invalid XML: ' + parserError.textContent.slice(0, 120));
           const nmaprun = doc.querySelector('nmaprun');
           if(!nmaprun) throw new Error('Not a valid Nmap XML file (missing <nmaprun>)');
+
+          reset();
+          currentFileName = filename;
 
           const next = {ips:{}, ports:{}, services:{}, hostCount:0, hostsDown:0, downHosts:[], extraports:{}, scanInfo:{}, metrics:null, portNumbers:{}};
 
@@ -1500,18 +1581,6 @@ html[data-theme="light"] a { color: var(--text-01); }
             endTime: nmaprun.querySelector('runstats finished')?.getAttribute('time') ?
               new Date(parseInt(nmaprun.querySelector('runstats finished').getAttribute('time'))*1000).toLocaleString() : ''
           };
-
-          function aggregatePort(next, ip, port, proto, state, svc, svcKey, portKey){
-            if(!next.ports[portKey]) next.ports[portKey] = {portKey, port, proto, totalIps: new Set(), openIps: new Set(), services: {}};
-            next.ports[portKey].totalIps.add(ip);
-            if(state === 'open') next.ports[portKey].openIps.add(ip);
-            if(!next.ports[portKey].services[svcKey]) next.ports[portKey].services[svcKey] = {count:0, ips: new Set(), svcName: svc};
-            next.ports[portKey].services[svcKey].count += 1;
-            next.ports[portKey].services[svcKey].ips.add(ip);
-            if(!next.services[svcKey]) next.services[svcKey] = {name: svcKey, svcName: svc, count:0, ports: new Set()};
-            next.services[svcKey].count += 1;
-            next.services[svcKey].ports.add(portKey);
-          }
 
           function mergeExtraports(ipEntry, next, ip, ep){
             const state = ep.getAttribute('state');
@@ -1567,6 +1636,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           }
 
           const hostEls = Array.from(doc.querySelectorAll('host'));
+          const hostPortMaps = new Map();
 
           hostEls.forEach(h => {
             const addrEls = Array.from(h.querySelectorAll('address'));
@@ -1592,22 +1662,53 @@ html[data-theme="light"] a { color: var(--text-01); }
             // --- merge into an existing host entry ---
             if(next.ips[ip]){
               const existing = next.ips[ip];
+              const portMap = hostPortMaps.get(ip);
               hostnames.forEach(n => { if(!existing.hostnames.includes(n)) existing.hostnames.push(n); });
+              if(!existing.mac && macAddr) existing.mac = macAddr.getAttribute('addr');
+              if(!existing.vendor && macAddr) existing.vendor = macAddr.getAttribute('vendor') || null;
+              existing.raw += '\n' + h.outerHTML;
+              const existingOsNames = new Set(existing.os.map(o => o.name));
+              osMatches.forEach(m => {
+                const name = m.getAttribute('name');
+                if(!existingOsNames.has(name)){
+                  existingOsNames.add(name);
+                  existing.os.push({
+                    name,
+                    accuracy: m.getAttribute('accuracy'),
+                    classes: Array.from(m.querySelectorAll('osclass')).map(c => ({
+                      family: c.getAttribute('osfamily'),
+                      gen: c.getAttribute('osgen'),
+                      type: c.getAttribute('type'),
+                      vendor: c.getAttribute('vendor')
+                    }))
+                  });
+                }
+              });
+              const existingHostScriptIds = new Set(existing.scripts.map(s => s.id));
+              hostScripts.forEach(s => {
+                const id = s.getAttribute('id');
+                if(!existingHostScriptIds.has(id)){
+                  existingHostScriptIds.add(id);
+                  existing.scripts.push({
+                    id,
+                    output: s.getAttribute('output') || '',
+                    elems: Array.from(s.querySelectorAll('elem')).map(el => ({key: el.getAttribute('key'), value: el.textContent}))
+                  });
+                }
+              });
               portEls.forEach(p => {
                 const parsed = parsePortElement(p);
-                const existingPort = existing.ports.find(ep => ep.portKey === parsed.portKey);
+                const existingPort = portMap.get(parsed.portKey);
                 if(existingPort){
-                  // Merge data from this port occurrence into the existing port entry
                   // Merge scripts (deduplicate by id)
                   if(parsed.scripts && parsed.scripts.length){
-                    const existingScriptIds = new Set(existingPort.scripts.map(s => s.id));
                     parsed.scripts.forEach(s => {
-                      if(!existingScriptIds.has(s.id)){
-                        existingPort.scripts.push(s);
-                      }
+                      const index = existingPort.scripts.findIndex(prior => prior.id === s.id);
+                      if(index === -1) existingPort.scripts.push(s);
+                      else if(scriptConfirmsRisk(s) && !scriptConfirmsRisk(existingPort.scripts[index])) existingPort.scripts[index] = s;
                     });
                   }
-                  // Merge service attributes (fill in missing ones from new occurrence)
+                  if(parsed.svc && parsed.svc !== '(unknown)' && (!existingPort.svc || existingPort.svc === '(unknown)')) existingPort.svc = parsed.svc;
                   if(parsed.product && !existingPort.product) existingPort.product = parsed.product;
                   if(parsed.version && !existingPort.version) existingPort.version = parsed.version;
                   if(parsed.extrainfo && !existingPort.extrainfo) existingPort.extrainfo = parsed.extrainfo;
@@ -1624,25 +1725,28 @@ html[data-theme="light"] a { color: var(--text-01); }
                   if(parsed.servicefp && !existingPort.servicefp) existingPort.servicefp = parsed.servicefp;
                   if(parsed.owner && !existingPort.owner) existingPort.owner = parsed.owner;
                   // Prefer 'open' state over closed/filtered
-                  if(parsed.state === 'open' && existingPort.state !== 'open') existingPort.state = parsed.state;
-                  if(parsed.reason && !existingPort.reason) existingPort.reason = parsed.reason;
-                  if(parsed.reasonTtl && !existingPort.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
+                  if(parsed.state === 'open' && existingPort.state !== 'open'){
+                    existingPort.state = parsed.state;
+                    if(parsed.reason) existingPort.reason = parsed.reason;
+                    if(parsed.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
+                  } else {
+                    if(parsed.reason && !existingPort.reason) existingPort.reason = parsed.reason;
+                    if(parsed.reasonTtl && !existingPort.reasonTtl) existingPort.reasonTtl = parsed.reasonTtl;
+                  }
                   // Merge CPEs (deduplicate)
                   if(parsed.cpe && parsed.cpe.length){
                     if(!existingPort.cpe) existingPort.cpe = [];
                     const existingCpes = new Set(existingPort.cpe);
                     parsed.cpe.forEach(c => { if(!existingCpes.has(c)) existingPort.cpe.push(c); });
                   }
-                  // Recompute serviceKey since product/version may have changed
                   const svcFull = [existingPort.svc, existingPort.product, existingPort.version].filter(Boolean).join(' | ');
                   existingPort.svcKey = svcFull || existingPort.svc;
-                  // Recompute serviceName if needed
                   if(!existingPort.serviceName || existingPort.serviceName === '-'){
                     existingPort.serviceName = existingPort.svc || '-';
                   }
                 } else {
                   existing.ports.push(parsed);
-                  aggregatePort(next, ip, parsed.port, parsed.proto, parsed.state, parsed.svc, parsed.svcKey, parsed.portKey);
+                  portMap.set(parsed.portKey, parsed);
                 }
               });
               extraportEls.forEach(ep => mergeExtraports(existing, next, ip, ep));
@@ -1656,6 +1760,8 @@ html[data-theme="light"] a { color: var(--text-01); }
               mac: macAddr ? macAddr.getAttribute('addr') : null,
               vendor: macAddr ? (macAddr.getAttribute('vendor') || null) : null
             };
+            const portMap = new Map();
+            hostPortMaps.set(ip, portMap);
 
             osMatches.forEach(m => {
               ipEntry.os.push({
@@ -1677,8 +1783,13 @@ html[data-theme="light"] a { color: var(--text-01); }
 
             portEls.forEach(p => {
               const parsed = parsePortElement(p);
-              ipEntry.ports.push(parsed);
-              aggregatePort(next, ip, parsed.port, parsed.proto, parsed.state, parsed.svc, parsed.svcKey, parsed.portKey);
+              const existingPort = portMap.get(parsed.portKey);
+              if(!existingPort){
+                ipEntry.ports.push(parsed);
+                portMap.set(parsed.portKey, parsed);
+              } else if(parsed.state === 'open' && existingPort.state !== 'open'){
+                existingPort.state = 'open';
+              }
             });
 
             extraportEls.forEach(ep => mergeExtraports(ipEntry, next, ip, ep));
@@ -1686,63 +1797,25 @@ html[data-theme="light"] a { color: var(--text-01); }
             next.ips[ip] = ipEntry;
           });
 
-          // --- finalize ---
-          Object.values(next.ports).forEach(p => {
-            p.total = p.totalIps.size;
-            p.open = p.openIps.size;
-            p.ipList = Array.from(p.totalIps);
-            if(!next.portNumbers[p.port]) next.portNumbers[p.port] = {port: p.port, openHosts: new Set(), protos: new Set(), services: new Set()};
-            next.portNumbers[p.port].protos.add(p.proto);
-            Object.keys(p.services).forEach(k => next.portNumbers[p.port].services.add(k));
-            p.openIps.forEach(ip => next.portNumbers[p.port].openHosts.add(ip));
-            delete p.totalIps;
-            delete p.openIps;
-            Object.keys(p.services).forEach(k => p.services[k].ips = Array.from(p.services[k].ips));
-            const serviceEntries = Object.entries(p.services);
-            if(serviceEntries.length > 0) {
-              const mostCommon = serviceEntries.sort((a,b) => b[1].count - a[1].count)[0];
-              p.service = mostCommon[0];
-              p.serviceName = p.services[mostCommon[0]].svcName || mostCommon[0].split(' | ')[0];
-            } else {
-              p.serviceName = '-';
-            }
-          });
-          Object.values(next.services).forEach(s => s.ports = Array.from(s.ports));
-
-          Object.values(next.portNumbers).forEach(pn => {
-            pn.openHosts = Array.from(pn.openHosts);
-            pn.protos = Array.from(pn.protos);
-            pn.services = Array.from(pn.services);
+          // Aggregate ports & services after all duplicate hosts/ports have been merged
+          Object.values(next.ips).forEach(ipEntry => {
+            ipEntry.ports.forEach(p => {
+              aggregatePort(next, ipEntry.ip, p.port, p.proto, p.state, p.svc, p.svcKey, p.portKey);
+            });
           });
 
-          const tcpKeys = Object.keys(next.ports).filter(k => k.endsWith('/tcp'));
-          const udpKeys = Object.keys(next.ports).filter(k => k.endsWith('/udp'));
-          next.metrics = {
-            hosts: next.hostCount,
-            hostsDown: next.hostsDown,
-            uniquePorts: new Set(Object.keys(next.ports).map(k => k.split('/')[0])).size,
-            portProtoPairs: Object.keys(next.ports).length,
-            uniqueOpenPorts: new Set(Object.values(next.ports).filter(p => p.open > 0).map(p => p.port)).size,
-            openEntries: Object.values(next.ports).reduce((a,b) => a + (b.open||0), 0),
-            services: new Set(Object.values(next.services).map(s => s.svcName)).size,
-            tcpRecords: tcpKeys.reduce((a,k) => a + (next.ports[k].total || 0), 0),
-            tcpDistinct: new Set(tcpKeys.map(k => k.split('/')[0])).size,
-            tcpDistinctOpen: new Set(Object.values(next.ports).filter(p => p.open > 0 && p.proto === 'tcp').map(p => p.port)).size,
-            udpRecords: udpKeys.reduce((a,k) => a + (next.ports[k].total || 0), 0),
-            udpDistinct: new Set(udpKeys.map(k => k.split('/')[0])).size,
-            udpDistinctOpen: new Set(Object.values(next.ports).filter(p => p.open > 0 && p.proto === 'udp').map(p => p.port)).size
-          };
+          finalizeDatasetAggregates(next);
 
           DATA = next;
           emptyState.style.display = 'none';
           mainContent.style.display = 'grid';
           clearData.style.display = 'inline-block';
-          dropZone.style.display = 'none';
+          if(dropZone) dropZone.style.display = 'none';
           document.getElementById('dockClearData').style.display = 'flex';
 
           fileInfo.classList.add('active');
           fileName.textContent = currentFileName;
-          if(DATA.scanInfo.startTime) scanDate.textContent = `Scanned: ${DATA.scanInfo.startTime}`;
+          scanDate.textContent = DATA.scanInfo.startTime ? `Scanned: ${DATA.scanInfo.startTime}` : '';
 
           renderAll();
           announce(`Loaded ${DATA.hostCount} hosts with ${Object.keys(DATA.ports).length} unique ports`);
@@ -1783,30 +1856,52 @@ html[data-theme="light"] a { color: var(--text-01); }
       if(statHosts && statHosts.parentElement) statHosts.parentElement.title = m.hostsDown ? `${m.hostsDown} down host(s) excluded` : 'Distinct IP addresses with status up';
     }
 
+    function scriptConfirmsRisk(s){
+      if(!NSE_CRITICAL.includes(s.id)) return false;
+      const states = (s.elems || []).filter(el => el.key === 'state');
+      if(states.length) return states.some(el => /^VULNERABLE$/i.test(el.value.trim()));
+      const lines = (s.output || '').trim().split(/\r?\n/).map(line => line.trim());
+      if(s.id === 'ftp-anon') return /^Anonymous FTP login allowed(?:\s*\(FTP code 230\))?$/i.test(lines[0]);
+      const stateLines = lines.filter(line => /^State\s*:/i.test(line));
+      if(stateLines.length) return stateLines.some(line => /^State\s*:\s*VULNERABLE$/i.test(line));
+      return lines.some(line => /^VULNERABLE:?$/i.test(line));
+    }
+
+    // Unified per-port heuristic risk & EOL evaluation (only open ports carry exposure risk)
+    function evaluatePortRisk(p){
+      if(!p || p.state !== 'open'){
+        return {portNum: p ? parseInt(p.port,10) : 0, rule:null, severity:null, hasCriticalScript:false, eolNote:null, csvRisk:''};
+      }
+      const portNum = parseInt(p.port,10);
+      const proto = p.proto || 'tcp';
+      const rule = RISK_RULES.find(r => r.port === portNum && r.proto === proto) || null;
+      const hasCriticalScript = Array.isArray(p.scripts) && p.scripts.some(scriptConfirmsRisk);
+      const eolNote = isEol(p.product, p.version);
+      let severity = rule ? rule.severity : null;
+      if(hasCriticalScript) severity = 'critical';
+      let csvRisk = severity || '';
+      if(eolNote) csvRisk = csvRisk ? csvRisk + '+eol' : 'eol';
+      return {portNum, rule, severity, hasCriticalScript, eolNote, csvRisk};
+    }
+
     // Compute per-host risk findings (returns array of {severity, label, note, port, portKey, source})
     function hostRisks(e){
       const findings = [];
-      const seenPorts = new Set();
-      e.ports.forEach(p => {
-        if(p.state !== 'open') return;
-        const portNum = parseInt(p.port,10);
-        const rule = RISK_RULES.find(r => r.port === portNum && r.proto === (p.proto||'tcp'));
-        if(rule){
-          let sev = rule.severity;
-          // NSE escalation
-          if(Array.isArray(p.scripts) && p.scripts.some(s => NSE_CRITICAL.includes(s.id) || (rule.scripts||[]).includes(s.id))) sev = 'critical';
-          const eol = isEol(p.product, p.version);
-          if(eol) findings.push({severity:'medium', label:'EOL component', note: eol, port:portNum, portKey:p.portKey, source:'version'});
-          findings.push({severity:sev, label:rule.label, note:rule.note, port:portNum, portKey:p.portKey, source:'port'});
-        } else {
-          const eol = isEol(p.product, p.version);
-          if(eol) findings.push({severity:'medium', label:'EOL component', note: eol, port:portNum, portKey:p.portKey, source:'version'});
+      (e.ports || []).forEach(p => {
+        const info = evaluatePortRisk(p);
+        if(info.eolNote){
+          findings.push({severity:'medium', label:'EOL component', note:info.eolNote, port:info.portNum, portKey:p.portKey, source:'version'});
+        }
+        if(info.rule){
+          findings.push({severity:info.rule.severity, label:info.rule.label, note:info.rule.note, rule:info.rule, port:info.portNum, portKey:p.portKey, source:'port'});
+        }
+        if(info.hasCriticalScript){
+          findings.push({severity:'critical', label:'NSE Script', note:'Positive NSE script result', port:info.portNum, portKey:p.portKey, source:'script'});
         }
       });
-      // de-dupe identical (port+label)
       const seen = new Set();
       return findings.filter(f => {
-        const k = f.port + '|' + f.label;
+        const k = f.portKey + '|' + f.label;
         if(seen.has(k)) return false;
         seen.add(k);
         return true;
@@ -1826,49 +1921,45 @@ html[data-theme="light"] a { color: var(--text-01); }
       return null;
     }
 
-    function renderVulnerabilities(){
-      if(!vulnSection || !vulnList) return;
-      // Aggregate by port
-      const byPort = {};
-      Object.values(DATA.ports).forEach(p => {
-        if(!(p.open > 0)) return;
-        const portNum = parseInt(p.port,10);
-        const rule = RISK_RULES.find(r => r.port === portNum && r.proto === (p.proto||'tcp'));
-        if(!rule) return;
-        let sev = rule.severity;
-        // NSE escalation: any host with this port has a critical script
-        const hasCriticalScript = (p.services && Object.keys(p.services).some(k => (p.services[k].ips||[]).some(ip => {
-          const e = DATA.ips[ip];
-          return e && e.ports.some(pp => pp.portKey === p.portKey && Array.isArray(pp.scripts) && pp.scripts.some(s => NSE_CRITICAL.includes(s.id) || (rule.scripts||[]).includes(s.id)));
-        })));
-        if(hasCriticalScript) sev = 'critical';
-        const eolHosts = (p.ipList||[]).filter(ip => {
-          const e = DATA.ips[ip];
-          return e && e.ports.some(pp => pp.portKey === p.portKey && isEol(pp.product, pp.version));
-        }).length;
-        if(!byPort[portNum]) byPort[portNum] = {port:portNum, portKey:p.portKey, rule, sev, hosts:p.open, eolHosts};
-        else {
-
-          if(sev === 'critical') byPort[portNum].sev = 'critical';
-          byPort[portNum].eolHosts += eolHosts;
+    // Aggregate risk & EOL findings across a dataset (DATA or filtered export dataset)
+    function aggregateDatasetRisks(dataset){
+      const findings = new Map();
+      const versions = new Map();
+      Object.values(dataset.ips || {}).forEach(host => {
+        hostRisks(host).forEach(f => {
+          if(f.source === 'version'){
+            if(!versions.has(f.portKey)) versions.set(f.portKey, {port:f.port, portKey:f.portKey, sev:f.severity, hosts:0, notes:new Set()});
+            const version = versions.get(f.portKey);
+            version.hosts++;
+            version.notes.add(f.note);
+            return;
+          }
+          const key = f.source + '|' + f.portKey;
+          if(!findings.has(key)){
+            findings.set(key, {port:f.port, portKey:f.portKey, rule:f.rule || {label:f.label, note:f.note}, sev:f.severity, source:f.source, hosts:0, eolHosts:0, eolNotes:[]});
+          }
+          findings.get(key).hosts++;
+        });
+      });
+      const eolOnly = [];
+      versions.forEach(v => {
+        const baseline = findings.get('port|' + v.portKey);
+        const eolNotes = Array.from(v.notes);
+        if(baseline){
+          baseline.eolHosts = v.hosts;
+          baseline.eolNotes = eolNotes;
+        } else {
+          eolOnly.push({port:v.port, portKey:v.portKey, sev:v.sev, hosts:v.hosts, eolNotes});
         }
       });
+      const vulnPorts = Array.from(findings.values()).sort((a,b) => a.port - b.port);
+      eolOnly.sort((a,b) => a.port - b.port);
+      return {vulnPorts, eolOnly};
+    }
 
-      // EOL-only findings (ports not in RISK_RULES but with EOL components)
-      const eolOnly = [];
-      Object.values(DATA.ports).forEach(p => {
-        if(!(p.open > 0)) return;
-        const portNum = parseInt(p.port,10);
-        const rule = RISK_RULES.find(r => r.port === portNum && r.proto === (p.proto||'tcp'));
-        if(rule) return;
-        const eolHosts = (p.ipList||[]).filter(ip => {
-          const e = DATA.ips[ip];
-          return e && e.ports.some(pp => pp.portKey === p.portKey && isEol(pp.product, pp.version));
-        }).length;
-        if(eolHosts > 0) eolOnly.push({port:portNum, portKey:p.portKey, hosts:eolHosts});
-      });
-
-      const vulnPorts = Object.values(byPort).sort((a,b) => a.port - b.port);
+    function renderVulnerabilities(){
+      if(!vulnSection || !vulnList) return;
+      const {vulnPorts, eolOnly} = aggregateDatasetRisks(DATA);
 
       if(vulnPorts.length > 0 || eolOnly.length > 0){
         vulnSection.style.display = 'block';
@@ -1877,20 +1968,19 @@ html[data-theme="light"] a { color: var(--text-01); }
           const el = document.createElement('div');
           el.className = 'list-item';
           el.style.background = 'rgba(218,30,40,0.05)';
-          const sevClass = 'risk-' + v.sev;
-          el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${v.port}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</div>`;
-          el.addEventListener('click', ()=> toggleFilter('port', v.portKey, el));
+          el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge ${escapeHtml(v.sev)}' style='margin-left:6px'>${escapeHtml(v.sev.toUpperCase())}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</div>`;
+          el.addEventListener('click', ()=> toggleFilter(v.source, v.portKey, el));
           vulnList.appendChild(el);
         });
         eolOnly.forEach(v => {
           const el = document.createElement('div');
           el.className = 'list-item';
           el.style.background = 'rgba(241,194,27,0.05)';
-          el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${v.port}</span> <span class='small-muted' style='margin-left:8px'>EOL component detected</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}</div>`;
-          el.addEventListener('click', ()=> toggleFilter('port', v.portKey, el));
+          const noteText = v.eolNotes && v.eolNotes.length ? ` (${escapeHtml(v.eolNotes.join(', '))})` : '';
+          el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge medium' style='margin-left:6px'>MEDIUM</span> <span class='small-muted' style='margin-left:8px'>EOL component detected${noteText}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}</div>`;
+          el.addEventListener('click', ()=> toggleFilter('version', v.portKey, el));
           vulnList.appendChild(el);
         });
-        // disclaimer
         const disc = document.createElement('div');
         disc.className = 'small-muted';
         disc.style.marginTop = '8px';
@@ -1962,54 +2052,26 @@ html[data-theme="light"] a { color: var(--text-01); }
       });
     }
 
-    function renderServicesChart(){ 
-      // Safety check
-      if(!servicesChartCanvas){
-        console.error('servicesChartCanvas element not found');
-        return;
-      }
-      if(typeof Chart === 'undefined'){
-        console.error('Chart.js not available — skipping services chart');
-        return;
-      }
-      
-      // Destroy existing chart
-      if(servicesChart){ servicesChart.destroy(); servicesChart = null; }
-      if(vendorsChart){ vendorsChart.destroy(); vendorsChart = null; }
-
-      const arr = Object.values(DATA.services).sort((a,b)=> b.count - a.count).slice(0,10);
-      if(arr.length === 0) return;
-      
-      const labels = arr.map(s => s.name.length > 25 ? s.name.substring(0, 25) + '...' : s.name);
-      const values = arr.map(s => s.count);
-      
+    function renderBarChart({items, labelFn, valueFn, datasetLabel, tooltipFn, onBarClick}){
+      if(!servicesChartCanvas || typeof Chart === 'undefined') return;
+      if(activeChart){ activeChart.destroy(); activeChart = null; }
+      if(!items || items.length === 0) return;
+      const labels = items.map(labelFn);
+      const values = items.map(valueFn);
       const ctx = servicesChartCanvas.getContext('2d');
       const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
       const textColor = isDark ? '#f4f4f4' : '#161616';
       const gridColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
-      
-      // Create beautiful gradient colors for each bar
       const gradients = values.map((_, idx) => {
         const gradient = ctx.createLinearGradient(0, 0, 400, 0);
-        const hue = (idx * 30) % 360; // Vary colors across spectrum
+        const hue = (idx * 30) % 360;
         gradient.addColorStop(0, `hsla(${hue}, 70%, 60%, 0.9)`);
         gradient.addColorStop(1, `hsla(${hue + 30}, 70%, 50%, 0.7)`);
         return gradient;
       });
-      
-      servicesChart = new Chart(ctx, {
+      activeChart = new Chart(ctx, {
         type: 'bar',
-        data: {
-          labels,
-          datasets: [{
-            label: 'Service Count',
-            data: values,
-            backgroundColor: gradients,
-            borderWidth: 0,
-            barPercentage: 0.9,
-            categoryPercentage: 0.9
-          }]
-        },
+        data: { labels, datasets: [{ label: datasetLabel, data: values, backgroundColor: gradients, borderWidth: 0, barPercentage: 0.9, categoryPercentage: 0.9 }] },
         options: {
           indexAxis: 'y',
           responsive: true,
@@ -2023,125 +2085,37 @@ html[data-theme="light"] a { color: var(--text-01); }
               bodyColor: textColor,
               borderColor: gridColor,
               borderWidth: 1,
-              callbacks: {
-                label: (ctx) => `${arr[ctx.dataIndex].name}: ${ctx.parsed.x} hosts`
-              }
+              callbacks: { label: (c) => tooltipFn(items[c.dataIndex], c.parsed.x) }
             }
-          },
-          scales: {
-            x: {
-              beginAtZero: true,
-              ticks: { 
-                color: textColor,
-                font: { size: 11, weight: '500' },
-                stepSize: 1
-              },
-              grid: { 
-                color: gridColor,
-                drawBorder: false
-              }
-            },
-            y: {
-              ticks: { 
-                color: textColor,
-                font: { size: 14, weight: '500' }
-              },
-              grid: { 
-                display: false
-              }
-            }
-          },
-          onClick: (event, elements) => {
-            if(elements.length > 0){
-              const index = elements[0].index;
-              const serviceName = arr[index].name;
-              toggleFilter('service', serviceName);
-            }
-          }
-        }
-      });
-    }
-
-    function renderPortsChart(){
-      if(!servicesChartCanvas) return;
-      if(servicesChart){ servicesChart.destroy(); servicesChart = null; }
-      if(vendorsChart){ vendorsChart.destroy(); vendorsChart = null; }
-      const arr = Object.values(DATA.portNumbers || {}).sort((a,b) => (b.openHosts||[]).length - (a.openHosts||[]).length).slice(0,10);
-      if(arr.length === 0) return;
-      const labels = arr.map(p => String(p.port));
-      const values = arr.map(p => (p.openHosts||[]).length);
-      const ctx = servicesChartCanvas.getContext('2d');
-      const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
-      const textColor = isDark ? '#f4f4f4' : '#161616';
-      const gridColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
-      const gradients = values.map((_, idx) => {
-        const gradient = ctx.createLinearGradient(0, 0, 400, 0);
-        const hue = (idx * 30) % 360;
-        gradient.addColorStop(0, `hsla(${hue}, 70%, 60%, 0.9)`);
-        gradient.addColorStop(1, `hsla(${hue + 30}, 70%, 50%, 0.7)`);
-        return gradient;
-      });
-      servicesChart = new Chart(ctx, {
-        type: 'bar',
-        data: { labels, datasets: [{ label: 'Open hosts', data: values, backgroundColor: gradients, borderWidth: 0, barPercentage: 0.9, categoryPercentage: 0.9 }] },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: { duration: prefersReducedMotion ? 0 : 600 },
-          plugins: {
-            legend: { display: false },
-            tooltip: { backgroundColor: isDark ? '#262626' : '#f4f4f4', titleColor: textColor, bodyColor: textColor, borderColor: gridColor, borderWidth: 1,
-              callbacks: { label: (ctx) => `Port ${arr[ctx.dataIndex].port}: ${ctx.parsed.x} host${ctx.parsed.x !== 1 ? 's' : ''}` } }
           },
           scales: {
             x: { beginAtZero: true, ticks: { color: textColor, font: { size: 11, weight: '500' }, stepSize: 1 }, grid: { color: gridColor, drawBorder: false } },
             y: { ticks: { color: textColor, font: { size: 14, weight: '500' } }, grid: { display: false } }
           },
           onClick: (event, elements) => {
-            if(elements.length > 0){
-              const index = elements[0].index;
-              toggleFilter('portNum', String(arr[index].port));
-            }
+            if(elements.length > 0) onBarClick(items[elements[0].index]);
           }
         }
       });
     }
 
-    function renderVendorsChart(){
-      const canvas = servicesChartCanvas;
-      if(!canvas) return;
-      if(typeof Chart === 'undefined') return;
-      if(servicesChart){ servicesChart.destroy(); servicesChart = null; }
-      if(vendorsChart){ vendorsChart.destroy(); vendorsChart = null; }
-
-      // Aggregate hosts by MAC vendor
-      const counts = {};
-      Object.values(DATA.ips||{}).forEach(e => {
-        const v = e.vendor || 'Unknown';
-        counts[v] = (counts[v]||0) + 1;
-      });
-      const entries = Object.entries(counts).sort((a,b) => b[1] - a[1]);
-      if(entries.length === 0) return;
-
-      const labels = entries.map(([v]) => v);
+    function renderPieChart({entries, titleText, onSliceClick}){
+      if(!servicesChartCanvas || typeof Chart === 'undefined') return;
+      if(activeChart){ activeChart.destroy(); activeChart = null; }
+      if(!entries || entries.length === 0) return;
+      const labels = entries.map(([k]) => k.length > 25 ? k.substring(0, 25) + '...' : k);
       const values = entries.map(([,c]) => c);
-
-      const ctx = canvas.getContext('2d');
+      const ctx = servicesChartCanvas.getContext('2d');
       const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
       const textColor = isDark ? '#f4f4f4' : '#161616';
-
-      vendorsChart = new Chart(ctx, {
+      activeChart = new Chart(ctx, {
         type: 'pie',
         data: {
           labels,
           datasets: [{
             label: 'Hosts',
             data: values,
-            backgroundColor: values.map((_, i) => {
-              const h = (i * 45) % 360;
-              return `hsla(${h}, 70%, 55%, 0.9)`;
-            }),
+            backgroundColor: values.map((_, i) => `hsla(${(i * 45) % 360}, 70%, 55%, 0.9)`),
             borderColor: isDark ? '#262626' : '#f4f4f4',
             borderWidth: 2
           }]
@@ -2158,36 +2132,61 @@ html[data-theme="light"] a { color: var(--text-01); }
               bodyColor: textColor,
               borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
               borderWidth: 1,
-              callbacks: {
-                label: (ctx) => `${ctx.label}: ${ctx.parsed} host${ctx.parsed !== 1 ? 's' : ''}`
-              }
+              callbacks: { label: (c) => `${c.label}: ${c.parsed} host${c.parsed !== 1 ? 's' : ''}` }
             },
-            title: {
-              display: true,
-              text: 'Hosts by MAC vendor',
-              color: textColor,
-              font: { size: 14, weight: '600' }
-            }
+            title: { display: true, text: titleText, color: textColor, font: { size: 14, weight: '600' } }
           },
           onClick: (event, elements) => {
-            if(elements.length > 0){
-              const index = elements[0].index;
-              const vendor = labels[index];
-              toggleFilter('vendor', vendor);
-            }
+            if(elements.length > 0) onSliceClick(entries[elements[0].index][0]);
           }
         }
       });
     }
 
-    function renderProductsChart(){
-      const canvas = servicesChartCanvas;
-      if(!canvas) return;
-      if(typeof Chart === 'undefined') return;
-      if(servicesChart){ servicesChart.destroy(); servicesChart = null; }
-      if(vendorsChart){ vendorsChart.destroy(); vendorsChart = null; }
+    function renderServicesChart(){
+      const hostCounts = new Map();
+      for(const host of Object.values(DATA.ips)){
+        const services = new Set(host.ports.filter(p => p.state === 'open').map(p => p.svcKey));
+        for(const service of services) hostCounts.set(service, (hostCounts.get(service) || 0) + 1);
+      }
+      const items = Array.from(hostCounts).sort((a,b) => b[1] - a[1]).slice(0,10);
+      renderBarChart({
+        items,
+        labelFn: ([name]) => name.length > 25 ? name.substring(0, 25) + '...' : name,
+        valueFn: ([,count]) => count,
+        datasetLabel: 'Hosts with service open',
+        tooltipFn: ([name], x) => `${name}: ${x} host${x !== 1 ? 's' : ''}`,
+        onBarClick: ([name]) => toggleFilter('service', name)
+      });
+    }
 
-      // Aggregate distinct hosts by product (exclude ports with no product)
+    function renderPortsChart(){
+      const items = Object.values(DATA.portNumbers || {}).sort((a,b) => (b.openHosts||[]).length - (a.openHosts||[]).length).slice(0,10);
+      renderBarChart({
+        items,
+        labelFn: p => String(p.port),
+        valueFn: p => (p.openHosts||[]).length,
+        datasetLabel: 'Open hosts',
+        tooltipFn: (p, x) => `Port ${p.port}: ${x} host${x !== 1 ? 's' : ''}`,
+        onBarClick: p => toggleFilter('portNum', String(p.port))
+      });
+    }
+
+    function renderVendorsChart(){
+      const counts = {};
+      Object.values(DATA.ips||{}).forEach(e => {
+        const v = e.vendor || 'Unknown';
+        counts[v] = (counts[v]||0) + 1;
+      });
+      const entries = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+      renderPieChart({
+        entries,
+        titleText: 'Hosts by MAC vendor',
+        onSliceClick: vendor => toggleFilter('vendor', vendor)
+      });
+    }
+
+    function renderProductsChart(){
       const productHosts = {};
       Object.values(DATA.ips||{}).forEach(e => {
         (e.ports||[]).forEach(p => {
@@ -2199,61 +2198,10 @@ html[data-theme="light"] a { color: var(--text-01); }
       const entries = Object.entries(productHosts)
         .map(([product, ips]) => [product, ips.size])
         .sort((a,b) => b[1] - a[1]);
-      if(entries.length === 0) return;
-
-      const labels = entries.map(([p]) => p.length > 25 ? p.substring(0, 25) + '...' : p);
-      const values = entries.map(([,c]) => c);
-
-      const ctx = canvas.getContext('2d');
-      const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
-      const textColor = isDark ? '#f4f4f4' : '#161616';
-
-      vendorsChart = new Chart(ctx, {
-        type: 'pie',
-        data: {
-          labels,
-          datasets: [{
-            label: 'Hosts',
-            data: values,
-            backgroundColor: values.map((_, i) => {
-              const h = (i * 45) % 360;
-              return `hsla(${h}, 70%, 55%, 0.9)`;
-            }),
-            borderColor: isDark ? '#262626' : '#f4f4f4',
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: { duration: prefersReducedMotion ? 0 : 600 },
-          plugins: {
-            legend: { position: 'bottom', labels: { color: textColor, font: { size: 12 } } },
-            tooltip: {
-              backgroundColor: isDark ? '#262626' : '#f4f4f4',
-              titleColor: textColor,
-              bodyColor: textColor,
-              borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
-              borderWidth: 1,
-              callbacks: {
-                label: (ctx) => `${ctx.label}: ${ctx.parsed} host${ctx.parsed !== 1 ? 's' : ''}`
-              }
-            },
-            title: {
-              display: true,
-              text: 'Products by Host Count',
-              color: textColor,
-              font: { size: 14, weight: '600' }
-            }
-          },
-          onClick: (event, elements) => {
-            if(elements.length > 0){
-              const index = elements[0].index;
-              const productName = entries[index][0];
-              toggleFilter('product', productName);
-            }
-          }
-        }
+      renderPieChart({
+        entries,
+        titleText: 'Products by Host Count',
+        onSliceClick: productName => toggleFilter('product', productName)
       });
     }
 
@@ -2284,6 +2232,9 @@ html[data-theme="light"] a { color: var(--text-01); }
         if(ACTIVE_FILTER.type === 'port'){
           const ok = e.ports.some(p => p.portKey === ACTIVE_FILTER.key && p.state === 'open'); if(!ok) return;
         }
+        if(ACTIVE_FILTER.type === 'script' || ACTIVE_FILTER.type === 'version'){
+          if(!hostRisks(e).some(f => f.portKey === ACTIVE_FILTER.key && f.source === ACTIVE_FILTER.type)) return;
+        }
         if(ACTIVE_FILTER.type === 'service'){
           const ok = e.ports.some(p => p.svcKey === ACTIVE_FILTER.key && p.state === 'open'); if(!ok) return;
         }
@@ -2309,14 +2260,20 @@ html[data-theme="light"] a { color: var(--text-01); }
         filtered.push(ip);
       });
 
+      // Precompute counts once before sorting to avoid O(N log N * P) repeated filtering
+      const openCountMap = {};
+      const matchCountMap = {};
+      if(inventorySortKey === 'open'){
+        filtered.forEach(ip => { openCountMap[ip] = DATA.ips[ip].ports.filter(p => p.state === 'open').length; });
+      } else if(inventorySortKey === 'filtered' && ACTIVE_PORT_KEYS.size > 0){
+        filtered.forEach(ip => { matchCountMap[ip] = DATA.ips[ip].ports.filter(p => p.state === 'open' && ACTIVE_PORT_KEYS.has(p.portKey)).length; });
+      }
       const sortFn = {
         ip: (a,b) => compareIp(a,b),
-        open: (a,b) => (DATA.ips[b].ports.filter(p=>p.state==='open').length - DATA.ips[a].ports.filter(p=>p.state==='open').length) || compareIp(a,b),
+        open: (a,b) => (openCountMap[b] - openCountMap[a]) || compareIp(a,b),
         filtered: (a,b) => {
           if(ACTIVE_PORT_KEYS.size === 0) return compareIp(a,b);
-          const aMatch = DATA.ips[a].ports.filter(p => p.state === 'open' && ACTIVE_PORT_KEYS.has(p.portKey)).length;
-          const bMatch = DATA.ips[b].ports.filter(p => p.state === 'open' && ACTIVE_PORT_KEYS.has(p.portKey)).length;
-          return bMatch - aMatch || compareIp(a,b);
+          return (matchCountMap[b] - matchCountMap[a]) || compareIp(a,b);
         },
         host: (a,b) => (DATA.ips[a].hostnames[0] || a).localeCompare(DATA.ips[b].hostnames[0] || b)
       }[inventorySortKey] || compareIp;
@@ -2367,9 +2324,8 @@ html[data-theme="light"] a { color: var(--text-01); }
         const right = document.createElement('div'); right.className = 'accordion-right accordion-actions';
         const toggleBtn = document.createElement('button'); toggleBtn.className = 'accordion-button'; toggleBtn.setAttribute('aria-expanded','false'); toggleBtn.setAttribute('aria-controls', 'body-' + ip.replace(/[^a-z0-9]/gi,'_'));
         const openCount = e.ports.filter(p => p.state === 'open').length;
-        const uniqueOpenCount = new Set(e.ports.filter(p => p.state === 'open').map(p => p.port)).size;
         const maxSev = hostMaxSeverity(e);
-        const riskBadge = '';
+        const riskBadge = maxSev ? ` <span class="risk-badge ${escapeHtml(maxSev)}" style="margin-left:6px" title="Highest heuristic risk: ${escapeHtml(maxSev.toUpperCase())}">${escapeHtml(maxSev.toUpperCase())}</span>` : '';
         const macLine = e.mac ? ` <div class="small-muted" style="font-size:11px;margin-top:2px">MAC ${escapeHtml(e.mac)}${e.vendor ? ' · ' + escapeHtml(e.vendor) : ''}</div>` : '';
         toggleBtn.innerHTML = `<div><strong>${escapeHtml(ip)}</strong>${ e.hostnames.length ? ' — ' + escapeHtml(e.hostnames.join(', ')) : '' }${ e.os && e.os.length ? ' <span class="small-muted">[' + escapeHtml(e.os[0].name) + ']</span>' : '' }${riskBadge}${macLine}</div><div class='small-muted mono'>${openCount} open <span class="shown-count">${openCount} shown</span></div>`;
         item._shownCountEl = toggleBtn.querySelector('.shown-count');
@@ -2517,9 +2473,6 @@ html[data-theme="light"] a { color: var(--text-01); }
           clearSearch.style.display = 'none';
         }
       }
-
-      // bind service links
-      Array.from(document.querySelectorAll('.svc-link')).forEach(a => a.addEventListener('click', ev=>{ ev.preventDefault(); const svc = decodeURIComponent(a.getAttribute('data-svc')); toggleFilter('service', svc); }));
     }
 
     // Clipboard with fallback for file://, insecure contexts and permission denials
@@ -2579,7 +2532,9 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
 
     function toggleFilter(type, key, el){ 
+      const hadPortKeys = ACTIVE_PORT_KEYS.size > 0;
       ACTIVE_PORT_KEYS.clear();
+      if(hadPortKeys) renderPorts();
       if(ACTIVE_FILTER.type===type && ACTIVE_FILTER.key===key){ 
         ACTIVE_FILTER={type:null,key:null}; 
         document.querySelectorAll('.list-item.active').forEach(x=>x.classList.remove('active')); 
@@ -2594,7 +2549,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       toast('Filter: '+type+'='+key); 
       
       // Scroll to IP inventory section when filtering by port
-      if(type === 'port' || type === 'portNum') {
+      if(['port','portNum','script','version'].includes(type)) {
         const ipInventoryPanel = document.getElementById('ip-inventory-panel');
         if(ipInventoryPanel) {
           setTimeout(() => {
@@ -2604,42 +2559,161 @@ html[data-theme="light"] a { color: var(--text-01); }
       }
     }
 
+    // ============================================================================
+    // EXPORT SCOPE & DATASET BUILDERS (Full Scan vs. Active Filter)
+    // ============================================================================
+    const exportScopeFullBtn = document.getElementById('exportScopeFull');
+    const exportScopeFilteredBtn = document.getElementById('exportScopeFiltered');
+    const exportScopeHint = document.getElementById('exportScopeHint');
+
+    function hasActiveFilter(){
+      const q = (searchInput && searchInput.value || '').trim();
+      return Boolean(ACTIVE_FILTER.type || ACTIVE_PORT_KEYS.size > 0 || q);
+    }
+
+    function describeActiveFilter(){
+      const parts = [];
+      if(ACTIVE_PORT_KEYS.size > 0) parts.push(`ports: ${Array.from(ACTIVE_PORT_KEYS).join(', ')}`);
+      if(ACTIVE_FILTER.type) parts.push(`${ACTIVE_FILTER.type}=${ACTIVE_FILTER.key}`);
+      const q = (searchInput && searchInput.value || '').trim();
+      if(q) parts.push(`search="${q}"`);
+      return parts.length ? parts.join(' | ') : 'All visible hosts with open ports';
+    }
+
+    function setExportScope(scope){
+      exportScope = scope === 'filtered' ? 'filtered' : 'full';
+      const totalHosts = DATA.hostCount || 0;
+      const filteredHosts = VISIBLE_IPS.length;
+      if(exportScopeFullBtn){
+        const isFull = exportScope === 'full';
+        exportScopeFullBtn.textContent = `Full Scan (${totalHosts})`;
+        exportScopeFullBtn.setAttribute('aria-pressed', String(isFull));
+        exportScopeFullBtn.style.background = isFull ? 'var(--interactive)' : 'transparent';
+        exportScopeFullBtn.style.color = isFull ? '#fff' : 'var(--text-01)';
+        exportScopeFullBtn.style.borderColor = isFull ? 'var(--interactive)' : 'var(--border)';
+      }
+      if(exportScopeFilteredBtn){
+        const isFiltered = exportScope === 'filtered';
+        exportScopeFilteredBtn.textContent = `Active Filter (${filteredHosts})`;
+        exportScopeFilteredBtn.setAttribute('aria-pressed', String(isFiltered));
+        exportScopeFilteredBtn.style.background = isFiltered ? 'var(--interactive)' : 'transparent';
+        exportScopeFilteredBtn.style.color = isFiltered ? '#fff' : 'var(--text-01)';
+        exportScopeFilteredBtn.style.borderColor = isFiltered ? 'var(--interactive)' : 'var(--border)';
+      }
+      if(exportScopeHint){
+        if(exportScope === 'full'){
+          exportScopeHint.textContent = `Exporting all ${totalHosts} up host${totalHosts === 1 ? '' : 's'} from the full scan.`;
+        } else {
+          exportScopeHint.textContent = `Exporting ${filteredHosts} host${filteredHosts === 1 ? '' : 's'} (${describeActiveFilter()}).`;
+        }
+      }
+    }
+
+    if(exportScopeFullBtn) exportScopeFullBtn.addEventListener('click', ()=> setExportScope('full'));
+    if(exportScopeFilteredBtn) exportScopeFilteredBtn.addEventListener('click', ()=> setExportScope('filtered'));
+
+    function getExportFilename(ext, scope = exportScope){
+      const base = (currentFileName || 'nmap_scan').replace(/\.xml$/i, '').replace(/[^a-zA-Z0-9._-]+/g, '_') || 'nmap_scan';
+      return scope === 'filtered' ? `${base}_filtered_report.${ext}` : `${base}_report.${ext}`;
+    }
+
+    function getExportDataset(scope = exportScope){
+      const isFiltered = scope === 'filtered';
+      const targetIps = isFiltered ? VISIBLE_IPS.slice() : Object.keys(DATA.ips || {}).sort(compareIp);
+      const ds = {
+        exportScope: isFiltered ? 'filtered' : 'full',
+        filterDescription: isFiltered ? describeActiveFilter() : 'Full scan',
+        scanInfo: Object.assign({}, DATA.scanInfo || {}),
+        hostCount: targetIps.length,
+        hostsDown: isFiltered ? 0 : (DATA.hostsDown || 0),
+        downHosts: isFiltered ? [] : (DATA.downHosts || []).slice(),
+        extraports: isFiltered ? {} : Object.assign({}, DATA.extraports || {}),
+        ips: {},
+        ports: {},
+        services: {},
+        portNumbers: {},
+        metrics: null
+      };
+      targetIps.forEach(ip => {
+        const src = DATA.ips[ip];
+        if(!src) return;
+        const { raw, ...withoutRaw } = src;
+        let ports = (src.ports || []).slice();
+        if(isFiltered && ACTIVE_PORT_KEYS.size > 0 && !showAllPorts){
+          ports = ports.filter(p => ACTIVE_PORT_KEYS.has(p.portKey) && p.state === 'open');
+        }
+        ds.ips[ip] = Object.assign({}, withoutRaw, { ports });
+        ports.forEach(p => {
+          aggregatePort(ds, ip, p.port, p.proto, p.state, p.svc, p.svcKey, p.portKey);
+        });
+      });
+      finalizeDatasetAggregates(ds);
+      return ds;
+    }
+
+    function sanitizeCsvCell(val){
+      const s = String(val ?? '');
+      const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    }
+
+    function buildJsonString(scope = exportScope){
+      const ds = getExportDataset(scope);
+      return JSON.stringify(ds, null, 2);
+    }
+
+    function buildCsvString(scope = exportScope){
+      const ds = getExportDataset(scope);
+      const rows = [['ip','hostname','mac','vendor','os','port','proto','state','service','product','version','extrainfo','cpe','risk']];
+      Object.keys(ds.ips).sort(compareIp).forEach(ipKey => {
+        const host = ds.ips[ipKey];
+        const hostname = (host.hostnames || []).join('; ');
+        const mac = host.mac || '';
+        const vendor = host.vendor || '';
+        const os = (host.os && host.os.length) ? (host.os[0].name || '') : '';
+        (host.ports || []).forEach(p => {
+          const riskInfo = evaluatePortRisk(p);
+          const cpe = Array.isArray(p.cpe) ? p.cpe.join('; ') : '';
+          rows.push([
+            host.ip, hostname, mac, vendor, os,
+            p.port, p.proto, p.state, p.svc, p.product, p.version,
+            p.extrainfo || '', cpe, riskInfo.csvRisk
+          ]);
+        });
+      });
+      return rows.map(r => r.map(sanitizeCsvCell).join(',')).join('\n');
+    }
+
     // Export handlers
-    exportJson.addEventListener('click', ()=>{ 
-      const blob = new Blob([JSON.stringify(DATA, null, 2)], {type:'application/json'}); 
+    exportJson.addEventListener('click', ()=>{
+      if(!DATA || DATA.hostCount === 0){ toast('No scan data to export'); return; }
+      const jsonStr = buildJsonString(exportScope);
+      const blob = new Blob([jsonStr], {type:'application/json'}); 
       const url = URL.createObjectURL(blob); 
       const a = document.createElement('a'); 
-      a.href=url; 
-      a.download='nmap_aggregated.json'; 
+      a.href = url; 
+      a.download = getExportFilename('json', exportScope); 
       a.click(); 
       URL.revokeObjectURL(url); 
-      toast('Exported JSON');
+      toast(`Exported JSON (${exportScope === 'filtered' ? 'Active Filter' : 'Full Scan'})`);
     });
 
     exportCsv.addEventListener('click', ()=>{
-      const rows = [['ip','port','proto','state','service','product','version','risk']];
-      Object.values(DATA.ips).forEach(ip=> ip.ports.forEach(p=> {
-        const portNum = parseInt(p.port,10);
-        const rule = RISK_RULES.find(r => r.port === portNum && r.proto === (p.proto||'tcp'));
-        let sev = rule ? rule.severity : '';
-        if(rule && Array.isArray(p.scripts) && p.scripts.some(s => NSE_CRITICAL.includes(s.id) || (rule.scripts||[]).includes(s.id))) sev = 'critical';
-        const eol = isEol(p.product, p.version);
-        if(eol) sev = sev ? sev + '+eol' : 'eol';
-        rows.push([ip.ip,p.port,p.proto,p.state,p.svc,p.product,p.version,sev]);
-      }));
-      const csv = rows.map(r=> r.map(cell=> '"'+String(cell||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+      if(!DATA || DATA.hostCount === 0){ toast('No scan data to export'); return; }
+      const csv = buildCsvString(exportScope);
       const blob = new Blob([csv], {type:'text/csv'});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); 
       a.href = url; 
-      a.download = 'nmap_aggregated.csv'; 
+      a.download = getExportFilename('csv', exportScope); 
       a.click(); 
       URL.revokeObjectURL(url);
-      toast('Exported CSV');
+      toast(`Exported CSV (${exportScope === 'filtered' ? 'Active Filter' : 'Full Scan'})`);
     });
 
     exportPdf.addEventListener('click', async ()=>{
-      showLoading();
+      if(!DATA || DATA.hostCount === 0){ toast('No scan data to export'); return; }
+      showLoading('Generating PDF...');
       if(!window.jspdf){
         try {
           await new Promise((resolve, reject) => {
@@ -2656,82 +2730,126 @@ html[data-theme="light"] a { color: var(--text-01); }
         }
       }
       setTimeout(()=>{
-        const {jsPDF} = window.jspdf;
-        const doc = new jsPDF();
-        
-        doc.setFontSize(18);
-        doc.text('Nmap Scan Report', 14, 20);
-        
-        doc.setFontSize(10);
-        let y = 30;
-        doc.text(`File: ${currentFileName}`, 14, y);
-        y += 6;
-        if(DATA.scanInfo.nmapVersion) {
-          doc.text(`Nmap Version: ${DATA.scanInfo.nmapVersion}`, 14, y);
-          y += 6;
-        }
-        if(DATA.scanInfo.startTime) {
-          doc.text(`Scan Time: ${DATA.scanInfo.startTime}`, 14, y);
-          y += 6;
-        }
-        
-        y += 4;
-        doc.setFontSize(12);
-        doc.text('Summary', 14, y);
-        y += 6;
-        doc.setFontSize(10);
-        doc.text(`Total Hosts: ${DATA.hostCount}`, 14, y);
-        y += 6;
-        doc.text(`Unique Ports: ${Object.keys(DATA.ports).length}`, 14, y);
-        y += 6;
-        doc.text(`Services: ${new Set(Object.values(DATA.services).map(s => s.svcName || s.name)).size}`, 14, y);
-        y += 6;
-        doc.text(`Open Ports: ${Object.values(DATA.ports).reduce((a,b)=> a + (b.open||0), 0)}`, 14, y);
-        y += 10;
-        
-        doc.setFontSize(12);
-        doc.text('Top Ports', 14, y);
-        y += 6;
-        doc.setFontSize(9);
-        const topPorts = Object.values(DATA.ports).sort((a,b)=> b.open - a.open).slice(0,10);
-        topPorts.forEach(p => {
-          if(y > 270){ doc.addPage(); y = 20; }
-          doc.text(`${p.portKey}: ${p.open} open (${p.total} total)`, 14, y);
-          y += 5;
-        });
-        
-        y += 5;
-        doc.setFontSize(12);
-        doc.text('Vulnerabilities', 14, y);
-        y += 6;
-        doc.setFontSize(9);
-        const vulnPorts = [];
-        Object.values(DATA.ports).forEach(p => {
-          const portNum = parseInt(p.port);
-          const rule = RISK_RULES.find(r => r.port === portNum && r.proto === (p.proto||'tcp'));
-          if(rule && p.open > 0){
-            let sev = rule.severity;
-            const hasCrit = (p.ipList||[]).some(ip => {
-              const e = DATA.ips[ip];
-              return e && e.ports.some(pp => pp.portKey === p.portKey && Array.isArray(pp.scripts) && pp.scripts.some(s => NSE_CRITICAL.includes(s.id) || (rule.scripts||[]).includes(s.id)));
+        try {
+          const {jsPDF} = window.jspdf;
+          const doc = new jsPDF();
+          const ds = getExportDataset(exportScope);
+          const m = ds.metrics || {};
+          const maxW = 182;
+          let y = 20;
+
+          const writeWrapped = (text, x = 14, lineH = 5) => {
+            const lines = doc.splitTextToSize(String(text || ''), maxW - (x - 14));
+            lines.forEach(line => {
+              if(y > 276){ doc.addPage(); y = 20; }
+              doc.text(line, x, y);
+              y += lineH;
             });
-            if(hasCrit) sev = 'critical';
-            vulnPorts.push({port: portNum, label: rule.label, note: rule.note, sev, count: p.open});
+          };
+
+          doc.setFontSize(18);
+          doc.text('Nmap Scan Report', 14, y);
+          y += 8;
+
+          doc.setFontSize(10);
+          writeWrapped(`File: ${currentFileName || 'scan.xml'}`, 14, 5.5);
+          writeWrapped(`Scope: ${ds.exportScope === 'filtered' ? 'Active Filter (' + ds.filterDescription + ')' : 'Full Scan'}`, 14, 5.5);
+          if(ds.scanInfo && ds.scanInfo.nmapVersion) writeWrapped(`Nmap Version: ${ds.scanInfo.nmapVersion}`, 14, 5.5);
+          if(ds.scanInfo && ds.scanInfo.startTime) writeWrapped(`Scan Time: ${ds.scanInfo.startTime}`, 14, 5.5);
+          if(ds.scanInfo && ds.scanInfo.args) writeWrapped(`Arguments: ${ds.scanInfo.args}`, 14, 5.5);
+
+          y += 3;
+          if(y > 265){ doc.addPage(); y = 20; }
+          doc.setFontSize(12);
+          doc.text('Summary', 14, y);
+          y += 6;
+          doc.setFontSize(10);
+          writeWrapped(`Hosts (Up): ${m.hosts != null ? m.hosts : ds.hostCount}${m.hostsDown ? ` (${m.hostsDown} down excluded)` : ''}`, 14, 5.5);
+          writeWrapped(`Unique Open Ports: ${m.uniqueOpenPorts || 0} (TCP: ${m.tcpDistinctOpen || 0}, UDP: ${m.udpDistinctOpen || 0})`, 14, 5.5);
+          writeWrapped(`Total Open Port Instances: ${m.openEntries || 0} (${m.portProtoPairs || 0} port/proto pairs tracked)`, 14, 5.5);
+          writeWrapped(`Distinct Services: ${m.services || 0}`, 14, 5.5);
+
+          y += 4;
+          if(y > 265){ doc.addPage(); y = 20; }
+          doc.setFontSize(12);
+          doc.text('Top Open Ports', 14, y);
+          y += 6;
+          doc.setFontSize(9);
+          const topPorts = Object.values(ds.ports).filter(p => p.open > 0).sort((a,b)=> b.open - a.open).slice(0,10);
+          if(topPorts.length > 0){
+            topPorts.forEach(p => {
+              writeWrapped(`${p.portKey} (${p.serviceName || '-'}): ${p.open} open host${p.open !== 1 ? 's' : ''} (${p.total} total)`, 14, 5);
+            });
+          } else {
+            writeWrapped('No open ports in selected scope.', 14, 5);
           }
-        });
-        if(vulnPorts.length > 0){
-          vulnPorts.sort((a,b)=> (SEVERITY_WEIGHT[b.sev]||0)-(SEVERITY_WEIGHT[a.sev]||0) || b.count - a.count).forEach(v => {
-            if(y > 270){ doc.addPage(); y = 20; }
-            doc.text(`${v.sev.toUpperCase()} - Port ${v.port} (${v.label}): ${v.note} - ${v.count} host${v.count>1?'s':''}`, 14, y);
-            y += 5;
-          });
-        } else {
-          doc.text('No heuristic risks detected', 14, y);
+
+          y += 4;
+          if(y > 265){ doc.addPage(); y = 20; }
+          doc.setFontSize(12);
+          doc.text('Heuristic Risk & EOL Findings', 14, y);
+          y += 6;
+          doc.setFontSize(9);
+          const {vulnPorts, eolOnly} = aggregateDatasetRisks(ds);
+          const sortedVulns = vulnPorts.slice().sort((a,b)=> (SEVERITY_WEIGHT[b.sev]||0)-(SEVERITY_WEIGHT[a.sev]||0) || b.hosts - a.hosts);
+          if(sortedVulns.length > 0 || eolOnly.length > 0){
+            sortedVulns.forEach(v => {
+              const eolSuffix = v.eolHosts ? ` [${v.eolHosts} EOL: ${v.eolNotes.join('; ')}]` : '';
+              writeWrapped(`${v.sev.toUpperCase()} - Port ${v.portKey} (${v.rule.label}): ${v.rule.note} - ${v.hosts} host${v.hosts>1?'s':''}${eolSuffix}`, 14, 5);
+            });
+            eolOnly.forEach(v => {
+              writeWrapped(`MEDIUM - Port ${v.portKey} (EOL component): ${v.eolNotes.join('; ')} - ${v.hosts} host${v.hosts>1?'s':''}`, 14, 5);
+            });
+          } else {
+            writeWrapped('No heuristic risks or EOL components detected.', 14, 5);
+          }
+
+          y += 4;
+          if(y > 260){ doc.addPage(); y = 20; }
+          doc.setFontSize(12);
+          doc.text('Per-Host Inventory', 14, y);
+          y += 6;
+          doc.setFontSize(9);
+          const hostIps = Object.keys(ds.ips).sort(compareIp);
+          if(hostIps.length === 0){
+            writeWrapped('No hosts in selected scope.', 14, 5);
+          } else {
+            hostIps.forEach(ip => {
+              const e = ds.ips[ip];
+              const maxSev = hostMaxSeverity(e);
+              const hostTitle = `${ip}${e.hostnames && e.hostnames.length ? ' — ' + e.hostnames.join(', ') : ''}${maxSev ? ' [' + maxSev.toUpperCase() + ' RISK]' : ''}`;
+              if(y > 268){ doc.addPage(); y = 20; }
+              doc.setFont(undefined, 'bold');
+              writeWrapped(hostTitle, 14, 5);
+              doc.setFont(undefined, 'normal');
+              const metaBits = [];
+              if(e.os && e.os.length && e.os[0].name) metaBits.push(`OS: ${e.os[0].name}`);
+              if(e.mac) metaBits.push(`MAC: ${e.mac}${e.vendor ? ' (' + e.vendor + ')' : ''}`);
+              if(metaBits.length) writeWrapped(metaBits.join(' | '), 18, 4.8);
+              const openPorts = (e.ports || []).filter(p => p.state === 'open').sort((a,b) => parseInt(a.port,10) - parseInt(b.port,10));
+              if(openPorts.length === 0){
+                writeWrapped('(no open ports)', 18, 4.8);
+              } else {
+                openPorts.forEach(p => {
+                  const rInfo = evaluatePortRisk(p);
+                  const ver = [p.product, p.version].filter(Boolean).join(' ');
+                  const extra = p.extrainfo ? ` (${p.extrainfo})` : '';
+                  const riskTag = rInfo.csvRisk ? ` [Risk: ${rInfo.csvRisk.toUpperCase()}]` : '';
+                  writeWrapped(`• ${p.portKey}  ${p.svc || '(unknown)'}${ver ? ' — ' + ver : ''}${extra}${riskTag}`, 18, 4.8);
+                });
+              }
+              y += 2;
+            });
+          }
+
+          doc.save(getExportFilename('pdf', exportScope));
+          toast(`Exported PDF (${exportScope === 'filtered' ? 'Active Filter' : 'Full Scan'})`);
+        } catch(err) {
+          console.error('PDF export error:', err);
+          toast('Error generating PDF: ' + err.message);
+        } finally {
+          hideLoading();
         }
-        
-        doc.save('nmap_report.pdf');
-        hideLoading();
-        toast('Exported PDF');
       }, 100);
     });
 
@@ -2762,25 +2880,20 @@ html[data-theme="light"] a { color: var(--text-01); }
     dropZone.addEventListener('dragleave', ()=>{
       dropZone.classList.remove('drag-over');
     });
-    dropZone.addEventListener('drop', (e)=>{
-      e.preventDefault();
-      dropZone.classList.remove('drag-over');
-      log('ðŸ“‚ File dropped on drop zone');
-      const f = e.dataTransfer.files[0];
-      if(!f) return;
-      const fr = new FileReader();
-      fr.onload = ()=> {
-        log('âœ… Dropped file read, parsing:', f.name);
-        parseNmapXml(fr.result, f.name);
-      };
-      fr.readAsText(f);
-    });
+
+    // Shared file loader with validation
+    function loadXmlFile(file){
+      if(!fileOk(file)) return false;
+      const reader = new FileReader();
+      reader.onload = (ev) => parseNmapXml(ev.target.result, file.name);
+      reader.readAsText(file);
+      return true;
+    }
 
     // ============================================================================
     // GLOBAL DRAG AND DROP - Entire Dashboard
     // Allows dropping files anywhere on the page
     // ============================================================================
-    const container = document.querySelector('.container');
     let dragCounter = 0;
     
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
@@ -2799,7 +2912,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       }
     });
 
-    document.body.addEventListener('dragleave', (e) => {
+    document.body.addEventListener('dragleave', () => {
       dragCounter--;
       if (dragCounter === 0) {
         document.body.style.outline = '';
@@ -2810,22 +2923,13 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     document.body.addEventListener('drop', (e) => {
       dragCounter = 0;
+      dropZone.classList.remove('drag-over');
       document.body.style.outline = '';
       document.body.style.outlineOffset = '';
       document.body.style.background = '';
       
       const files = e.dataTransfer.files;
-      if (files.length > 0) {
-        const file = files[0];
-        if (file.name.toLowerCase().endsWith('.xml')) {
-          if (file.size > 50 * 1024 * 1024) { toast('File too large (max 50 MB)'); return; }
-          const reader = new FileReader();
-          reader.onload = (ev) => parseNmapXml(ev.target.result, file.name);
-          reader.readAsText(file);
-        } else {
-          toast('Please drop an .xml file');
-        }
-      }
+      if (files.length > 0) loadXmlFile(files[0]);
     });
     
     // ============================================================================
@@ -2849,22 +2953,10 @@ html[data-theme="light"] a { color: var(--text-01); }
       });
     }
     
-    // Handle file selection
-    if(fileEmptyState){
-      fileEmptyState.addEventListener('change', (e)=>{
-        log('ðŸ“‚ File selected from empty state');
-        const f = e.target.files[0];
-        if(!f) {
-          console.warn('âš ï¸ No file selected');
-          return;
-        }
-        log('ðŸ“– Reading file:', f.name);
-        const fr = new FileReader();
-        fr.onload = ()=> {
-          log('âœ… File read complete, parsing XML');
-          parseNmapXml(fr.result, f.name);
-        };
-        fr.readAsText(f);
+    for(const input of [fileEmptyState, document.getElementById('dockFileInput')]){
+      if(input) input.addEventListener('change', ()=>{
+        loadXmlFile(input.files[0]);
+        input.value = '';
       });
     }
 
@@ -3063,25 +3155,6 @@ html[data-theme="light"] a { color: var(--text-01); }
       });
     }
     
-    // ============================================================================
-    // FILE INPUT HANDLER - Load Scan from dock
-    // ============================================================================
-    const dockFileInput = document.getElementById('dockFileInput');
-    if(dockFileInput){
-      dockFileInput.addEventListener('change', (e)=>{
-        log('ðŸ“‚ File selected from dock');
-        const file = e.target.files[0];
-                 if(!file) return;
-         if(!fileOk(file)) return;
-        const reader = new FileReader();
-        reader.onload = (ev)=>{ 
-          log('ðŸ“– File read complete, parsing XML');
-          parseNmapXml(ev.target.result, file.name); 
-        };
-        reader.readAsText(file);
-        e.target.value = ''; // Reset input
-      });
-    }
     
     // ============================================================================
     // EXPORT MODAL HANDLERS
@@ -3115,6 +3188,24 @@ html[data-theme="light"] a { color: var(--text-01); }
       });
     }
     
+    // Wire cancel button and export modal scope synchronization
+    const cancelExportBtn = document.getElementById('cancelExportBtn');
+    if(cancelExportBtn){
+      cancelExportBtn.addEventListener('click', ()=> closeModalEl(exportModal));
+    }
+    const dockExportDataBtn = document.getElementById('dockExportData');
+    if(dockExportDataBtn){
+      dockExportDataBtn.addEventListener('click', (e)=>{
+        if(!DATA || DATA.hostCount === 0){
+          e.stopImmediatePropagation();
+          closeModalEl(exportModal);
+          toast('No scan data to export');
+          return;
+        }
+        setExportScope(hasActiveFilter() ? 'filtered' : 'full');
+      }, true);
+    }
+
     // ============================================================================
     // CLEAR CONFIRMATION MODAL HANDLERS
     // Handle confirm and cancel actions for clearing data
@@ -3199,14 +3290,20 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
     function setAllPorts(expand){
       document.querySelectorAll('#ipAccordion .accordion-item').forEach(item => {
+        if(expand && typeof item._buildBody === 'function') item._buildBody();
         item.querySelectorAll('.port-detail').forEach(d => {
           d.style.display = expand ? '' : 'none';
         });
         const btn = item.querySelector('.accordion-button');
         const body = item.querySelector('.accordion-body');
         const inner = item.querySelector('.body-inner');
-        if(btn && body && inner && btn.getAttribute('aria-expanded') === 'true'){
-          body.style.maxHeight = inner.scrollHeight + 24 + 'px';
+        if(btn && body && inner){
+          if(expand && btn.getAttribute('aria-expanded') !== 'true'){
+            btn.setAttribute('aria-expanded', 'true');
+          }
+          if(btn.getAttribute('aria-expanded') === 'true'){
+            body.style.maxHeight = inner.scrollHeight + 24 + 'px';
+          }
         }
       });
       syncToggleLabels();
@@ -3262,8 +3359,22 @@ html[data-theme="light"] a { color: var(--text-01); }
     // initial labels
     syncToggleLabels();
 
-    // expose for debugging
-    window.NMAP_ANALYZER = { parseNmapXml, getData: () => DATA, getVisibleIps: () => VISIBLE_IPS.slice() };
+    // expose for debugging and automated testing
+    window.NMAP_ANALYZER = {
+      parseNmapXml,
+      getData: () => DATA,
+      getVisibleIps: () => VISIBLE_IPS.slice(),
+      getExportDataset,
+      buildCsvString,
+      buildJsonString,
+      setExportScope,
+      getExportScope: () => exportScope,
+      syntaxHighlightXml,
+      buildFormattedText,
+      isEol,
+      evaluatePortRisk,
+      aggregateDatasetRisks
+    };
 
     // finished
   })();

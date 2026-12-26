@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>RUNNING_TESTS</title>
+</head>
+<body>
+  <pre id="result">Running tests...</pre>
+  <iframe id="appFrame" src="index.html" style="width:1280px;height:900px;border:none"></iframe>
+
+  <script>
+    (function(){
+      const results = [];
+      let passed = 0;
+      let failed = 0;
+
+      function assert(name, cond, detail = '') {
+        if (cond) {
+          passed++;
+          results.push(`PASS: ${name}`);
+        } else {
+          failed++;
+          results.push(`FAIL: ${name}${detail ? ' — ' + detail : ''}`);
+        }
+      }
+
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+      const frame = document.getElementById('appFrame');
+      frame.addEventListener('load', async () => {
+        try {
+          const win = frame.contentWindow;
+          const doc = frame.contentDocument;
+          const api = win.NMAP_ANALYZER;
+
+          assert('Public API NMAP_ANALYZER is exposed', !!api && typeof api.parseNmapXml === 'function' && typeof api.getData === 'function');
+
+          // Exercise real picker and drop events, counting reads before parsing starts.
+          const validFile = new win.File(['<nmaprun/>'], 'scan.XML');
+          const wrongType = new win.File(['<nmaprun/>'], 'scan.txt');
+          const megabyte = new win.Blob([new Uint8Array(1024 * 1024)]);
+          const oversized = new win.File([...Array(50).fill(megabyte), 'x'], 'large.xml');
+          const originalRead = win.FileReader.prototype.readAsText;
+          const reads = [];
+          try {
+            win.FileReader.prototype.readAsText = file => reads.push(file.name);
+            for (const target of [doc.getElementById('fileEmptyState'), doc.getElementById('dockFileInput'), doc.getElementById('dropZone'), doc.body]) {
+              const picker = target instanceof win.HTMLInputElement;
+              reads.length = 0;
+              let resetAfterEach = true;
+              for (const file of [wrongType, oversized, validFile, validFile]) {
+                const transfer = new win.DataTransfer();
+                transfer.items.add(file);
+                if (picker) {
+                  target.files = transfer.files;
+                  target.dispatchEvent(new win.Event('change', { bubbles: true }));
+                  resetAfterEach = resetAfterEach && target.value === '';
+                } else {
+                  target.dispatchEvent(new win.DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+                }
+              }
+              const label = target.id || 'page';
+              assert(label + ' rejects invalid uploads and reads each valid selection once', reads.join(',') === 'scan.XML,scan.XML', reads.join(','));
+              if (picker) assert(label + ' clears the selection for same-file retries', resetAfterEach);
+            }
+          } finally {
+            win.FileReader.prototype.readAsText = originalRead;
+          }
+
+          // 1. Test CSS variable --support-error is defined
+          const supportError = win.getComputedStyle(doc.documentElement).getPropertyValue('--support-error').trim();
+          assert('CSS --support-error is defined for destructive buttons', supportError === '#da1e28', `got "${supportError}"`);
+
+          // 2. Test syntaxHighlightXml does not corrupt its own span attributes
+          const rawSample = '<host><status state="up"/><ports><port protocol="tcp" portid="80"><service name="http" product="nginx"/></port></ports></host>';
+          const highlighted = api.syntaxHighlightXml(rawSample);
+          assert('syntaxHighlightXml does not match its own class attributes', !highlighted.includes('<span <span') && !highlighted.includes('>"xml-attr"</span>'), highlighted);
+          const tmp = doc.createElement('div');
+          tmp.innerHTML = highlighted;
+          assert('syntaxHighlightXml round-trips exact XML textContent', tmp.textContent === rawSample, `got "${tmp.textContent}"`);
+
+          // 3. Test isEol with patch versions and product exclusions
+          assert('isEol flags Apache httpd 2.4.41 (< 2.4.50)', !!api.isEol('Apache httpd', '2.4.41'));
+          assert('isEol does not flag Apache httpd 2.4.50', api.isEol('Apache httpd', '2.4.50') === null);
+          assert('isEol does not falsely flag Apache Tomcat 2.3', api.isEol('Apache Tomcat', '2.3.1') === null);
+          assert('isEol flags nginx 1.18.0 (< 1.20)', !!api.isEol('nginx', '1.18.0'));
+
+          // 4. Test evaluatePortRisk ignores closed/filtered ports
+          const closedTelnet = { port: '23', proto: 'tcp', portKey: '23/tcp', state: 'closed', svc: 'telnet', product: 'Linux telnetd', version: '' };
+          const closedRisk = api.evaluatePortRisk(closedTelnet);
+          assert('evaluatePortRisk returns empty risk for closed port 23', closedRisk.severity === null && closedRisk.csvRisk === '');
+
+          const openTelnet = { port: '23', proto: 'tcp', portKey: '23/tcp', state: 'open', svc: 'telnet', product: 'Linux telnetd', version: '' };
+          const openRisk = api.evaluatePortRisk(openTelnet);
+          assert('evaluatePortRisk flags open port 23 as critical', openRisk.severity === 'critical' && openRisk.csvRisk === 'critical');
+
+          const tlsResult = (output, elems = []) => ({id:'ssl-heartbleed', output, elems});
+          const scriptRisk = script => api.evaluatePortRisk({port:'443', proto:'tcp', state:'open', scripts:[script]});
+          assert('Negative and inconclusive NSE results preserve the baseline severity',
+            [tlsResult('Test failed to complete'), tlsResult('State: NOT VULNERABLE'),
+             tlsResult('VULNERABLE:', [{key:'state', value:'NOT VULNERABLE'}]), tlsResult('')]
+            .every(result => scriptRisk(result).csvRisk === 'low'));
+          assert('An explicit positive NSE state or anonymous FTP login confirms the finding',
+            [tlsResult('State: VULNERABLE'), tlsResult('', [{key:'state', value:'VULNERABLE'}]),
+             {id:'ftp-anon', output:'Anonymous FTP login allowed (FTP code 230)'}]
+            .every(result => scriptRisk(result).hasCriticalScript) &&
+            !scriptRisk({id:'ftp-anon', output:'Anonymous FTP login denied'}).hasCriticalScript);
+
+          const riskHost = (ip, ports) => '<host><address addrtype="ipv4" addr="' + ip + '"/><ports>' + ports + '</ports></host>';
+          const riskPort = (num, output) => '<port protocol="tcp" portid="' + num + '"><state state="open"/><script id="ssl-heartbleed" output="' + output + '"/></port>';
+          api.parseNmapXml('<nmaprun>' +
+            riskHost('192.0.2.1', riskPort(443, 'State: VULNERABLE') + riskPort(8443, 'Error')) +
+            riskHost('192.0.2.1', riskPort(8443, 'VULNERABLE:')) +
+            riskHost('192.0.2.2', riskPort(443, 'State: NOT VULNERABLE') + riskPort(8443, 'Error')) + '</nmaprun>', 'nse.xml');
+          await wait(250);
+          const findings = api.aggregateDatasetRisks(api.getData()).vulnPorts;
+          assert('NSE summaries count only positive hosts, including a later positive on an unmapped port',
+            ['443/tcp','8443/tcp'].every(key => findings.some(f => f.portKey === key && f.source === 'script' && f.sev === 'critical' && f.hosts === 1)) &&
+            findings.some(f => f.portKey === '443/tcp' && f.source === 'port' && f.sev === 'low' && f.hosts === 2));
+          const scriptRow = Array.from(doc.querySelectorAll('#vulnList .list-item')).find(el => el.textContent.includes('8443'));
+          if(scriptRow) scriptRow.click();
+          assert('Script-only dashboard finding filters to the host with positive evidence',
+            !!scriptRow && api.getVisibleIps().join() === '192.0.2.1');
+
+          // 5. Test loading built-in example scan
+          doc.getElementById('dockLoadExample').click();
+          await wait(250);
+          const data1 = api.getData();
+          assert('Example scan loads 14 hosts', data1.hostCount === 14, `got ${data1.hostCount}`);
+          assert('Example scan computes metrics (15 unique open ports)', data1.metrics && data1.metrics.uniqueOpenPorts === 15, `got ${data1.metrics && data1.metrics.uniqueOpenPorts}`);
+
+          // 5b. Test buildFormattedText report output
+          const fmtReport = api.buildFormattedText('192.0.2.11', data1.ips['192.0.2.11']);
+          assert('buildFormattedText includes hostname, IP, and Apache 2.4.41 port rows',
+            fmtReport.includes('Nmap scan report for web2.example.test (192.0.2.11)') && fmtReport.includes('Apache httpd 2.4.41'));
+
+          // 6. Test Risk severity badges rendered in #vulnList and Host Inventory headers
+          const vulnBadges = doc.querySelectorAll('#vulnList .risk-badge');
+          assert('Severity badges are rendered in Potentially Risky Ports list', vulnBadges.length > 0, `count=${vulnBadges.length}`);
+          const hostBadges = doc.querySelectorAll('#ipAccordion .accordion-button .risk-badge');
+          assert('Severity badges are rendered in Host Inventory headers', hostBadges.length > 0, `count=${hostBadges.length}`);
+
+          // 7. Test Apache 2.4.41 EOL is detected in example scan risks
+          const aggRisks = api.aggregateDatasetRisks(data1);
+          const port80Risk = aggRisks.vulnPorts.find(v => v.portKey === '80/tcp');
+          assert('Example scan port 80 detects 2 EOL hosts (nginx 1.18.0 + Apache 2.4.41)', port80Risk && port80Risk.eolHosts === 2, `got ${port80Risk && port80Risk.eolHosts}`);
+
+          // 8. Test non-destructive XML validation on invalid upload
+          api.parseNmapXml('<not-nmap><broken></not-nmap>', 'bad.xml');
+          await wait(200);
+          assert('Failed XML parse preserves previously loaded scan data', api.getData().hostCount === 14, `got ${api.getData().hostCount}`);
+
+          // 9. Test merged scan with duplicate host IPs, closed->open upgrade, OS/MAC merge, and formula-injection banner
+          const mergedXml = `<?xml version="1.0"?>
+<nmaprun scanner="nmap" version="7.94" args="nmap -sV 10.0.0.1 10.0.0.2" start="1700000000">
+  <host>
+    <status state="up"/>
+    <address addr="10.0.0.1" addrtype="ipv4"/>
+    <hostnames><hostname name="alpha.local"/></hostnames>
+    <ports>
+      <port protocol="tcp" portid="23"><state state="closed" reason="reset"/></port>
+      <port protocol="tcp" portid="80"><state state="closed" reason="reset"/></port>
+      <port protocol="tcp" portid="443"><state state="open" reason="syn-ack"/><service name="https" product="=cmd|' /C calc'!A0" version="1.0"/></port>
+    </ports>
+  </host>
+  <host>
+    <status state="up"/>
+    <address addr="10.0.0.1" addrtype="ipv4"/>
+    <address addr="AA:BB:CC:DD:EE:FF" addrtype="mac" vendor="AcmeCorp"/>
+    <hostnames><hostname name="alpha-alt.local"/></hostnames>
+    <os><osmatch name="Linux 5.15" accuracy="98"/></os>
+    <ports>
+      <port protocol="tcp" portid="80"><state state="open" reason="syn-ack"/><service name="http" product="Apache httpd" version="2.4.41" extrainfo="Ubuntu"><cpe>cpe:/a:apache:http_server:2.4.41</cpe></service></port>
+      <port protocol="udp" portid="53"><state state="open"/><service name="domain" product="BIND" version="9.18"/></port>
+    </ports>
+  </host>
+  <host>
+    <status state="up"/>
+    <address addr="10.0.0.2" addrtype="ipv4"/>
+    <hostnames><hostname name="beta.local"/></hostnames>
+    <ports>
+      <port protocol="tcp" portid="22"><state state="open"/><service name="ssh" product="OpenSSH" version="8.9"/></port>
+    </ports>
+  </host>
+</nmaprun>`;
+
+          api.parseNmapXml(mergedXml, 'merged.xml');
+          await wait(250);
+          const mData = api.getData();
+
+          assert('Merged scan deduplicates 2 hosts for 10.0.0.1 into total 2 hosts', mData.hostCount === 2, `got ${mData.hostCount}`);
+          const h1 = mData.ips['10.0.0.1'];
+          assert('Merged host combines hostnames, MAC, vendor, and OS',
+            h1 && h1.hostnames.length === 2 && h1.mac === 'AA:BB:CC:DD:EE:FF' && h1.vendor === 'AcmeCorp' && h1.os.length === 1 && h1.os[0].name === 'Linux 5.15');
+          assert('Merged port 80/tcp upgraded from closed to open in aggregate',
+            mData.ports['80/tcp'] && mData.ports['80/tcp'].open === 1 && mData.ports['80/tcp'].service.includes('Apache httpd'));
+          assert('Merged scan metrics count TCP and UDP open ports accurately',
+            mData.metrics.uniqueOpenPorts === 4 && mData.metrics.tcpDistinctOpen === 3 && mData.metrics.udpDistinctOpen === 1);
+
+          // 10. Test CSV Export (14 columns, closed port has no risk, formula injection is escaped with leading single quote)
+          const csvFull = api.buildCsvString('full');
+          const csvLines = csvFull.split('\n');
+          assert('CSV header has all 14 enriched columns',
+            csvLines[0] === '"ip","hostname","mac","vendor","os","port","proto","state","service","product","version","extrainfo","cpe","risk"',
+            `got ${csvLines[0]}`);
+          const closed23Row = csvLines.find(l => l.includes(',"23","tcp","closed",'));
+          assert('CSV closed port 23 has empty risk column', closed23Row && closed23Row.endsWith(',""'), `got ${closed23Row}`);
+          const open80Row = csvLines.find(l => l.includes(',"80","tcp","open",'));
+          assert('CSV open port 80 includes low+eol risk and CPE',
+            open80Row && open80Row.includes('"cpe:/a:apache:http_server:2.4.41"') && open80Row.endsWith(',"low+eol"'),
+            `got ${open80Row}`);
+          const formulaRow = csvLines.find(l => l.includes(',"443","tcp","open",'));
+          assert('CSV escapes leading = formula payload with single quote',
+            formulaRow && formulaRow.includes('"\'=cmd|'),
+            `got ${formulaRow}`);
+
+          // 11. Test JSON Export omits per-host raw XML
+          const jsonFull = JSON.parse(api.buildJsonString('full'));
+          assert('JSON export omits raw XML string from host entries',
+            jsonFull.ips['10.0.0.1'] && !('raw' in jsonFull.ips['10.0.0.1']) && jsonFull.hostCount === 2);
+
+          // 12. Test Full Scan vs. Active Filter export scope
+          const searchInput = doc.getElementById('searchInput');
+          searchInput.value = '10.0.0.2';
+          searchInput.dispatchEvent(new win.Event('input'));
+          await wait(350);
+          assert('Search filter narrows visible IPs to 1 host (10.0.0.2)', api.getVisibleIps().length === 1 && api.getVisibleIps()[0] === '10.0.0.2');
+
+          const jsonFiltered = JSON.parse(api.buildJsonString('filtered'));
+          assert('Filtered JSON export includes only the 1 filtered host',
+            jsonFiltered.hostCount === 1 && !!jsonFiltered.ips['10.0.0.2'] && !jsonFiltered.ips['10.0.0.1']);
+          const jsonFullWhileFiltered = JSON.parse(api.buildJsonString('full'));
+          assert('Full JSON export still includes all 2 hosts while filter is active',
+            jsonFullWhileFiltered.hostCount === 2 && !!jsonFullWhileFiltered.ips['10.0.0.1']);
+
+          // Clear search
+          doc.getElementById('clearSearch').click();
+          await wait(100);
+
+          // Count an open service once per host and verify its inventory filter.
+          const serviceChartXml = `<nmaprun>
+            <host><address addr="192.0.2.1" addrtype="ipv4"/><ports>
+              <port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port>
+              <port protocol="tcp" portid="8080"><state state="open"/><service name="http"/></port>
+            </ports></host>
+            <host><address addr="192.0.2.2" addrtype="ipv4"/><ports>
+              <port protocol="tcp" portid="80"><state state="closed"/><service name="http"/></port>
+              <port protocol="tcp" portid="22"><state state="open"/><service name="ssh"/></port>
+              <port protocol="tcp" portid="25"><state state="filtered"/><service name="smtp"/></port>
+            </ports></host>
+            <host><address addr="192.0.2.3" addrtype="ipv4"/><ports>
+              <port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port>
+            </ports></host></nmaprun>`;
+          const originalChart = win.Chart;
+          let serviceChart;
+          win.Chart = class {
+            constructor(ctx, config) { serviceChart = config; }
+            destroy() {}
+          };
+          try {
+            api.parseNmapXml(serviceChartXml, 'services.xml');
+            await wait(250);
+            doc.getElementById('chartTabServices').click();
+            const {labels, datasets} = serviceChart.data;
+            assert('Service bars rank distinct hosts with open services and omit filtered-only services',
+              labels.join(',') === 'http,ssh' && datasets[0].data.join(',') === '2,1');
+            assert('Service occurrence count still includes repeated and closed ports', api.getData().services.http.count === 4);
+            serviceChart.options.onClick(null, [{index: labels.indexOf('http')}]);
+            assert('Service bar selects exactly the hosts with that service open',
+              api.getVisibleIps().join(',') === '192.0.2.1,192.0.2.3');
+            serviceChart.options.onClick(null, [{index: labels.indexOf('http')}]);
+          } finally {
+            win.Chart = originalChart;
+            api.parseNmapXml(mergedXml, 'merged.xml');
+            await wait(250);
+          }
+
+          // 13. Test Expand Ports from collapsed state builds host bodies and expands port detail rows
+          doc.getElementById('togglePortsBtn').click();
+          await wait(100);
+          const expandedPortDetails = Array.from(doc.querySelectorAll('#ipAccordion .port-detail')).filter(d => d.style.display !== 'none');
+          assert('Expand ports button builds and expands port details even when hosts start collapsed', expandedPortDetails.length > 0);
+          const firstDetailHtml = expandedPortDetails[0].innerHTML;
+          assert('Port detail HTML omits blank Extra Info / OS Type rows when empty', !firstDetailHtml.includes('OS Type:</span>'));
+
+          // 14. Test Theme toggle works across all chart tabs (including MAC Vendors and Products)
+          doc.getElementById('chartTabVendors').click();
+          doc.getElementById('dockThemeToggle').click();
+          const themeAfter1 = doc.documentElement.getAttribute('data-theme');
+          doc.getElementById('chartTabProducts').click();
+          doc.getElementById('dockThemeToggle').click();
+          const themeAfter2 = doc.documentElement.getAttribute('data-theme');
+          assert('Theme toggle switches data-theme cleanly on Vendors and Products chart tabs', themeAfter1 !== themeAfter2);
+
+        } catch (err) {
+          failed++;
+          results.push(`FAIL: Uncaught exception — ${err && err.stack ? err.stack : err}`);
+        }
+
+        const summary = `Total: ${passed + failed} | Passed: ${passed} | Failed: ${failed}\n\n` + results.join('\n');
+        document.getElementById('result').textContent = summary;
+        document.title = failed === 0 ? 'TESTS_DONE' : 'TESTS_FAILED';
+      });
+    })();
+  </script>
+</body>
+</html>

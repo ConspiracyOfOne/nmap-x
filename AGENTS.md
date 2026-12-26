@@ -1,14 +1,16 @@
 # AGENTS.md — Nmap XML Analyzer / Visualizer
 
 ## Overview
-Single-file HTML/CSS/JS visualizer for Nmap XML scan reports. Everything lives in `index.html` (~140 KB). No build step, no Node.js, no npm, no framework — vanilla JS/CSS in one file.
+Single-file HTML/CSS/JS visualizer for Nmap XML scan reports. The app lives in `index.html` and runs without a build step.
 
 ## How to run / test
-**Run tests:** Open `tests.html` in a browser (Chrome headless works). It auto-runs on load:
+**Run tests** from the repository root in PowerShell with Chrome on your PATH. The runner loads the app in a local iframe.
 ```powershell
-chrome.exe --headless=new --disable-gpu --allow-file-access-from-files --dump-dom "file:///C:/path/to/tests.html"
+$testUrl = ([uri](Resolve-Path .\tests.html).Path).AbsoluteUri
+$dom = chrome.exe --headless=new --disable-gpu --allow-file-access-from-files --virtual-time-budget=15000 --dump-dom $testUrl | Out-String
+if ($dom -notmatch '<title>TESTS_DONE</title>') { throw $dom }
 ```
-Check `<title>` for `TESTS_DONE` or `TESTS_FAILED`, or read `<pre id="result">`.
+The assertion summary appears in `<pre id="result">`. A title of `RUNNING_TESTS` means the dump finished before the tests did.
 
 **Run the app:** Open `index.html` directly in a browser — it's self-contained, no server needed.
 
@@ -16,27 +18,26 @@ Check `<title>` for `TESTS_DONE` or `TESTS_FAILED`, or read `<pre id="result">`.
 - `window.NMAP_ANALYZER` is the public API:
   - `parseNmapXml(xmlText, filename)` — parses Nmap XML (asynchronous via `setTimeout`)
   - `getData()` — returns parsed data (`ips`, `ports`, `services`, `hostCount`, `metrics`)
-- Port keys are protocol-agnostic: `port/protocol` (e.g. `443/tcp`, `22/tcp`)
+- Port keys include the protocol, so `53/tcp` and `53/udp` are distinct.
 - Theme: `data-theme` attribute on `<html>` (`dark` or `light`). Toggle via `toggleTheme()` or the Theme button (`#dockThemeToggle` / `#themeToggle`)
-- All JS is inline in `index.html`. Only external dependency is Chart.js from CDN.
+- The app logic is inline in `index.html`. Charts use Chart.js and PDF export uses jsPDF, both loaded from CDNs.
 
 ## Key files
 | File | Purpose |
 |------|---------|
 | `index.html` | Entire app (HTML + CSS + JS inline) |
 | `tests.html` | Test runner — loads `index.html` in an iframe, drives `NMAP_ANALYZER` |
-| `IMPLEMENTATION_CHECKLIST.md` | Task list — update when work is done |
+| `IMPLEMENTATION_CHECKLIST.md` | Local, Git-ignored task list. Update when present. |
 
 ## Port data model
 - `PORT_KEY = port/protocol` (e.g. `443/tcp`)
-- `DATA.ips[ip].ports[]` — array of port objects with fields: `port`, `proto`, `portKey`, `state`, `reason`, `reasonTtl`, `owner`, `svc`, `product`, `version`, `extrainfo`, `ostype`, `svcKey`, `cpe[]`, `scripts[{id, output, elems[]}]`, `mac`, `vendor`
-- `DATA.ports[portKey]` — aggregate across hosts: `totalIps`, `openIps`, `services`, `total`, `open`, `ipList`
+- `DATA.ips[ip].ports[]` includes the port, protocol, state, service details, CPEs and scripts. MAC and vendor belong to `DATA.ips[ip]`.
+- `DATA.ports[portKey]` exposes `services`, `total`, `open` and `ipList`. The list includes all hosts where the port was observed.
 
 ## Conventions / gotchas
 - **No build step:** Edit `index.html` directly. No transpile, bundle, or lint.
 - **`parseNmapXml` is asynchronous:** Wait (~500ms) after calling before calling `getData()`.
 - **Theme state:** Stored in `data-theme` attribute on `<html>` — use `data-theme="dark"` or `data-theme="light"`.
 - **Port keys:** Always use `port/protocol` format. Do not assume protocol-agnostic port numbers.
-- **No git repo, no `.gitignore`, no `package.json`.** Do not look for Node tooling or a lockfile.
-- **Icon files live in `svg/`** — when adding/changing UI icons, use files from this directory rather than inline SVGs where possible.
+- **Icons:** UI controls use inline SVG in `index.html`. Favicon assets live in `img/favicon/`.
 - **Theme colors use CSS variables** (`--bg`, `--layer`, `--layer-2`, `--text-01`, `--text-02`, `--interactive`, `--interactive-hover`, `--accent`, `--border`) defined in `:root` and `[data-theme="light"]`.
