@@ -44,7 +44,7 @@
           const reads = [];
           try {
             win.FileReader.prototype.readAsText = file => reads.push(file.name);
-            for (const target of [doc.getElementById('fileEmptyState'), doc.getElementById('dockFileInput'), doc.getElementById('dropZone'), doc.body]) {
+            for (const target of [doc.getElementById('fileEmptyState'), doc.getElementById('dockFileInput'), doc.body]) {
               const picker = target instanceof win.HTMLInputElement;
               reads.length = 0;
               let resetAfterEach = true;

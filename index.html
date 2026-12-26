@@ -424,11 +424,6 @@
     .tooltip::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.9);color:white;padding:6px 10px;font-size:12px;white-space:nowrap;border-radius:6px;opacity:0;pointer-events:none;transition:opacity 200ms ease;z-index:1000}
     .tooltip:hover::after{opacity:1}
 
-    /* Drag & Drop Zone */
-    .drop-zone{border:2px dashed var(--border);padding:40px;text-align:center;cursor:pointer;background:rgba(15,98,254,0.02);border-radius:8px}
-    .drop-zone:hover,.drop-zone.drag-over{border-color:var(--interactive);background:rgba(15,98,254,0.06)}
-    .drop-zone-icon{width:40px;height:40px;margin:0 auto 12px;opacity:0.45}
-
     /* File Info Banner */
     .file-info{display:none;gap:18px;align-items:center;font-size:12px;color:var(--text-02);flex-wrap:wrap}
     .file-info.active{display:flex}
@@ -589,7 +584,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         --text-02:#475569;
         --border:#cbd5e1;
       }
-      .action-toolbar, .controls, .drop-zone, .modal-overlay, .export-modal, .shortcuts-modal, .loading-overlay { display: none !important; }
+      .action-toolbar, .modal-overlay, .export-modal, .shortcuts-modal, .loading-overlay { display: none !important; }
       body, html { background: #fff !important; color: #000 !important; height: auto !important; }
       .container { max-width: 100%; margin: 0; padding: 0; }
       .panel { border: 1px solid #ccc; break-inside: avoid; background: #fff !important; }
@@ -614,17 +609,6 @@ html[data-theme="light"] a { color: var(--text-01); }
       <div id="fileInfo" class="file-info">
         <span class="file-info-name" id="fileName"></span>
         <span id="scanDate"></span>
-      </div>
-
-      <div class="controls" aria-hidden="true" style="display:none">
-        <!-- Hidden programmatic trigger hooks -->
-        <button id="loadExample" tabindex="-1"></button>
-        <button id="exportJson" tabindex="-1"></button>
-        <button id="exportCsv" tabindex="-1"></button>
-        <button id="exportPdf" tabindex="-1"></button>
-        <button id="clearData" tabindex="-1"></button>
-        <button id="themeToggle" class="theme-toggle" tabindex="-1" aria-label="Toggle theme"></button>
-        <button id="keyboardHelp" class="btn-ghost" tabindex="-1" aria-label="Keyboard shortcuts"></button>
       </div>
     </header>
 
@@ -665,15 +649,6 @@ html[data-theme="light"] a { color: var(--text-01); }
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <span class="dock-btn-text">Help</span>
       </button>
-    </div>
-
-    <!-- Drag & Drop Zone (shown when empty) -->
-    <div id="dropZone" class="drop-zone" style="display:none">
-      <svg class="drop-zone-icon" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
-      </svg>
-      <h3>Drop Nmap XML file here</h3>
-      <p class="small-muted">or use "Load Scan" button below</p>
     </div>
 
     <!-- Empty State -->
@@ -1024,13 +999,6 @@ html[data-theme="light"] a { color: var(--text-01); }
     // ============================================================================
     // ELEMENT REFERENCES - Query all DOM elements needed for the application
     // ============================================================================
-    const loadExample = document.getElementById('loadExample');
-    const exportJson = document.getElementById('exportJson');
-    const exportCsv = document.getElementById('exportCsv');
-    const exportPdf = document.getElementById('exportPdf');
-    const clearData = document.getElementById('clearData');
-    const themeToggle = document.getElementById('themeToggle');
-    const keyboardHelp = document.getElementById('keyboardHelp');
     const servicesChartCanvas = document.getElementById('servicesChartCanvas');
     const ipAccordion = document.getElementById('ipAccordion');
     const searchInput = document.getElementById('searchInput');
@@ -1044,13 +1012,6 @@ html[data-theme="light"] a { color: var(--text-01); }
     const chartTabProducts = document.getElementById('chartTabProducts');
     const chartTitle = document.getElementById('chartTitle');
 
-    // Debug: Log if critical buttons are found
-    log('ðŸ” Button Check:', {
-      loadExample: !!loadExample,
-      exportJson: !!exportJson,
-      themeToggle: !!themeToggle,
-      keyboardHelp: !!keyboardHelp
-    });
     const statHosts = document.getElementById('statHosts');
     const statOpenPorts = document.getElementById('statOpenPorts');
     const statTcp = document.getElementById('statTcp');
@@ -1059,7 +1020,6 @@ html[data-theme="light"] a { color: var(--text-01); }
     const toggleClosedPorts = document.getElementById('toggleClosedPorts');
     const emptyState = document.getElementById('emptyState');
     const mainContent = document.getElementById('mainContent');
-    const dropZone = document.getElementById('dropZone');
     const fileInfo = document.getElementById('fileInfo');
     const fileName = document.getElementById('fileName');
     const scanDate = document.getElementById('scanDate');
@@ -1430,11 +1390,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     });
 
     // Shortcuts modal
-    keyboardHelp.addEventListener('click', ()=> openModalEl(shortcutsModal, closeShortcuts));
     closeShortcuts.addEventListener('click', ()=> closeModalEl(shortcutsModal));
-
-    // Theme toggle
-    themeToggle.addEventListener('click', toggleTheme);
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e)=> {
@@ -1452,7 +1408,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       }
       if(e.ctrlKey && e.key === 'l'){
         e.preventDefault();
-        loadExample.click();
+        loadExampleScan();
       }
       if(e.ctrlKey && e.key === 'k'){
         e.preventDefault();
@@ -1505,9 +1461,8 @@ html[data-theme="light"] a { color: var(--text-01); }
       mainContent.style.display = 'none';
       fileInfo.classList.remove('active');
       vulnSection.style.display = 'none';
-      clearData.style.display = 'none';
-      if(dropZone) dropZone.style.display = 'none';
       document.getElementById('dockClearData').style.display = 'none';
+      currentFileName = '';
       syncToggleLabels();
     }
 
@@ -1695,9 +1650,6 @@ html[data-theme="light"] a { color: var(--text-01); }
             }
             const svcFull = [existingPort.svc, existingPort.product, existingPort.version].filter(Boolean).join(' | ');
             existingPort.svcKey = svcFull || existingPort.svc;
-            if(!existingPort.serviceName || existingPort.serviceName === '-'){
-              existingPort.serviceName = existingPort.svc || '-';
-            }
           }
 
           const hostEls = Array.from(doc.querySelectorAll('host'));
@@ -1817,8 +1769,6 @@ html[data-theme="light"] a { color: var(--text-01); }
           DATA = next;
           emptyState.style.display = 'none';
           mainContent.style.display = 'grid';
-          clearData.style.display = 'inline-block';
-          if(dropZone) dropZone.style.display = 'none';
           document.getElementById('dockClearData').style.display = 'flex';
 
           fileInfo.classList.add('active');
@@ -1920,10 +1870,6 @@ html[data-theme="light"] a { color: var(--text-01); }
         seen.add(k);
         return true;
       });
-    }
-
-    function hostRiskScore(e){
-      return hostRisks(e).reduce((a,f) => a + (SEVERITY_WEIGHT[f.severity]||0), 0);
     }
 
     function hostMaxSeverity(e){
@@ -2758,7 +2704,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
 
     // Export handlers
-    exportJson.addEventListener('click', ()=>{
+    function exportToJson(){
       if(!DATA || DATA.hostCount === 0){ toast('No scan data to export'); return; }
       const jsonStr = buildJsonString(exportScope);
       const blob = new Blob([jsonStr], {type:'application/json'}); 
@@ -2769,9 +2715,9 @@ html[data-theme="light"] a { color: var(--text-01); }
       a.click(); 
       URL.revokeObjectURL(url); 
       toast(`Exported JSON (${exportScope === 'filtered' ? 'Active Filter' : 'Full Scan'})`);
-    });
+    }
 
-    exportCsv.addEventListener('click', ()=>{
+    function exportToCsv(){
       if(!DATA || DATA.hostCount === 0){ toast('No scan data to export'); return; }
       const csv = buildCsvString(exportScope);
       const blob = new Blob([csv], {type:'text/csv'});
@@ -2782,9 +2728,9 @@ html[data-theme="light"] a { color: var(--text-01); }
       a.click(); 
       URL.revokeObjectURL(url);
       toast(`Exported CSV (${exportScope === 'filtered' ? 'Active Filter' : 'Full Scan'})`);
-    });
+    }
 
-    exportPdf.addEventListener('click', ()=>{
+    function exportToPdf(){
       if(!DATA || DATA.hostCount === 0){ toast('No scan data to export'); return; }
       if(!window.jspdf){
         toast('PDF export requires internet access to load jsPDF');
@@ -2917,7 +2863,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           hideLoading();
         }
       }, 100);
-    });
+    }
 
     copyIPs.addEventListener('click', ()=>{ 
       const ips = VISIBLE_IPS.slice();
@@ -2930,21 +2876,6 @@ html[data-theme="light"] a { color: var(--text-01); }
       showClosedPorts = !showClosedPorts;
       syncClosedPortsLabel();
       renderPorts();
-    });
-
-    clearData.addEventListener('click', ()=>{
-      openModalEl(document.getElementById('clearConfirmModal'), document.getElementById('cancelClearBtn'));
-    });
-  
-    // ============================================================================
-    // DRAG AND DROP - Drop Zone Area
-    // ============================================================================
-    dropZone.addEventListener('dragover', (e)=>{
-      e.preventDefault();
-      dropZone.classList.add('drag-over');
-    });
-    dropZone.addEventListener('dragleave', ()=>{
-      dropZone.classList.remove('drag-over');
     });
 
     // Shared file loader with validation
@@ -2989,7 +2920,6 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     document.body.addEventListener('drop', (e) => {
       dragCounter = 0;
-      dropZone.classList.remove('drag-over');
       document.body.style.outline = '';
       document.body.style.outlineOffset = '';
       document.body.style.background = '';
@@ -3028,9 +2958,8 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     // ============================================================================
     // LOAD EXAMPLE DATA HANDLER
-    // This must be defined BEFORE dock handlers try to trigger it
     // ============================================================================
-    loadExample.addEventListener('click', ()=>{
+    function loadExampleScan(){
       log('ðŸ“¥ Load Example clicked');
       const sample = `<?xml version="1.0"?>
 <nmaprun scanner="nmap" version="7.92" args="nmap -sV example.test" start="1640000000">
@@ -3167,104 +3096,27 @@ html[data-theme="light"] a { color: var(--text-01); }
   </host>
 </nmaprun>`;
       parseNmapXml(sample, 'example.xml');
-    });
+    }
 
     // ============================================================================
-    // FLOATING DOCK EVENT HANDLERS
-    // Wire up dock buttons to trigger hidden button handlers
+    // TOOLBAR & MODAL EVENT HANDLERS
     // ============================================================================
     const exportModal = document.getElementById('exportModal');
-    
-    // Dock: Load Example - triggers the hidden loadExample button
+
     const dockLoadExample = document.getElementById('dockLoadExample');
-    log('ðŸŽ¯ Dock Load Example found:', !!dockLoadExample);
-    if(dockLoadExample){
-      dockLoadExample.addEventListener('click', ()=>{ 
-        log('ðŸ–±ï¸ Dock Load Example clicked, triggering loadExample');
-        loadExample.click(); 
-      });
-    }
-    
-    // Dock: Clear Data - shows confirmation modal
+    if(dockLoadExample) dockLoadExample.addEventListener('click', loadExampleScan);
+
     const dockClearData = document.getElementById('dockClearData');
     if(dockClearData){
       dockClearData.addEventListener('click', ()=>{
-        log('ðŸ–±ï¸ Dock Clear Data clicked');
         openModalEl(document.getElementById('clearConfirmModal'), document.getElementById('cancelClearBtn'));
       });
     }
-    
-    // Dock: Export Data - opens export modal
+
     const dockExportData = document.getElementById('dockExportData');
     if(dockExportData){
-      dockExportData.addEventListener('click', ()=>{ 
-        log('ðŸ–±ï¸ Dock Export Data clicked, opening modal');
-        openModalEl(exportModal, document.getElementById('exportModalJson'));
-      });
-    }
-    
-    // Dock: Theme Toggle - triggers hidden themeToggle button
-    const dockThemeToggle = document.getElementById('dockThemeToggle');
-    if(dockThemeToggle){
-      dockThemeToggle.addEventListener('click', ()=>{ 
-        log('ðŸ–±ï¸ Dock Theme Toggle clicked');
-        themeToggle.click(); 
-      });
-    }
-    
-    // Dock: Keyboard Help - triggers hidden keyboardHelp button
-    const dockKeyboardHelp = document.getElementById('dockKeyboardHelp');
-    if(dockKeyboardHelp){
-      dockKeyboardHelp.addEventListener('click', ()=>{ 
-        log('ðŸ–±ï¸ Dock Keyboard Help clicked');
-        keyboardHelp.click(); 
-      });
-    }
-    
-    
-    // ============================================================================
-    // EXPORT MODAL HANDLERS
-    // Handle clicks on export options within the modal
-    // ============================================================================
-    const exportModalJson = document.getElementById('exportModalJson');
-    const exportModalCsv = document.getElementById('exportModalCsv');
-    const exportModalPdf = document.getElementById('exportModalPdf');
-    
-    if(exportModalJson){
-      exportModalJson.addEventListener('click', ()=>{ 
-        log('ðŸ“¤ Export JSON from modal');
-        closeModalEl(exportModal); 
-        exportJson.click(); 
-      });
-    }
-    
-    if(exportModalCsv){
-      exportModalCsv.addEventListener('click', ()=>{ 
-        log('ðŸ“¤ Export CSV from modal');
-        closeModalEl(exportModal); 
-        exportCsv.click(); 
-      });
-    }
-    
-    if(exportModalPdf){
-      exportModalPdf.addEventListener('click', ()=>{ 
-        log('ðŸ“¤ Export PDF from modal');
-        closeModalEl(exportModal); 
-        exportPdf.click(); 
-      });
-    }
-    
-    // Wire cancel button and export modal scope synchronization
-    const cancelExportBtn = document.getElementById('cancelExportBtn');
-    if(cancelExportBtn){
-      cancelExportBtn.addEventListener('click', ()=> closeModalEl(exportModal));
-    }
-    const dockExportDataBtn = document.getElementById('dockExportData');
-    if(dockExportDataBtn){
-      dockExportDataBtn.addEventListener('click', (e)=>{
+      dockExportData.addEventListener('click', ()=>{
         if(!DATA || DATA.hostCount === 0){
-          e.stopImmediatePropagation();
-          closeModalEl(exportModal);
           toast('No scan data to export');
           return;
         }
@@ -3274,39 +3126,46 @@ html[data-theme="light"] a { color: var(--text-01); }
           renderIPs();
         }
         setExportScope(hasActiveFilter() ? 'filtered' : 'full');
-      }, true);
+        openModalEl(exportModal, document.getElementById('exportModalJson'));
+      });
     }
+
+    const dockThemeToggle = document.getElementById('dockThemeToggle');
+    if(dockThemeToggle) dockThemeToggle.addEventListener('click', toggleTheme);
+
+    const dockKeyboardHelp = document.getElementById('dockKeyboardHelp');
+    if(dockKeyboardHelp){
+      dockKeyboardHelp.addEventListener('click', ()=> openModalEl(shortcutsModal, closeShortcuts));
+    }
+
+    const exportModalJson = document.getElementById('exportModalJson');
+    const exportModalCsv = document.getElementById('exportModalCsv');
+    const exportModalPdf = document.getElementById('exportModalPdf');
+    if(exportModalJson) exportModalJson.addEventListener('click', ()=>{ closeModalEl(exportModal); exportToJson(); });
+    if(exportModalCsv) exportModalCsv.addEventListener('click', ()=>{ closeModalEl(exportModal); exportToCsv(); });
+    if(exportModalPdf) exportModalPdf.addEventListener('click', ()=>{ closeModalEl(exportModal); exportToPdf(); });
+
+    const cancelExportBtn = document.getElementById('cancelExportBtn');
+    if(cancelExportBtn) cancelExportBtn.addEventListener('click', ()=> closeModalEl(exportModal));
 
     // ============================================================================
     // CLEAR CONFIRMATION MODAL HANDLERS
-    // Handle confirm and cancel actions for clearing data
     // ============================================================================
     const clearConfirmModal = document.getElementById('clearConfirmModal');
     const confirmClearBtn = document.getElementById('confirmClearBtn');
     const cancelClearBtn = document.getElementById('cancelClearBtn');
-    
+
     if(confirmClearBtn){
       confirmClearBtn.addEventListener('click', ()=>{
-        log('âœ… Clear data confirmed');
         closeModalEl(clearConfirmModal);
         reset();
-        currentFileName = '';
-        emptyState.style.display = 'flex';
-        mainContent.style.display = 'none';
-        clearData.style.display = 'none';
-        const dockClear = document.getElementById('dockClearData');
-        if(dockClear) dockClear.style.display = 'none';
-        fileInfo.classList.remove('active');
         announce('Data cleared');
         toast('All data cleared');
       });
     }
-    
+
     if(cancelClearBtn){
-      cancelClearBtn.addEventListener('click', ()=>{
-        log('âŒ Clear data cancelled');
-        closeModalEl(clearConfirmModal);
-      });
+      cancelClearBtn.addEventListener('click', ()=> closeModalEl(clearConfirmModal));
     }
     
     // ============================================================================

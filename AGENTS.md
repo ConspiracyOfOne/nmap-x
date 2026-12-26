@@ -19,7 +19,7 @@ The assertion summary appears in `<pre id="result">`. A title of `RUNNING_TESTS`
   - `parseNmapXml(xmlText, filename)` — parses Nmap XML (asynchronous via `setTimeout`)
   - `getData()` — returns parsed data (`ips`, `ports`, `services`, `hostCount`, `metrics`)
 - Port keys include the protocol, so `53/tcp` and `53/udp` are distinct.
-- Theme: `data-theme` attribute on `<html>` (`dark` or `light`). Toggle via `toggleTheme()` or the Theme button (`#dockThemeToggle` / `#themeToggle`)
+- Theme: `data-theme` attribute on `<html>` (`dark` or `light`). Toggle via `toggleTheme()` or the Theme button (`#dockThemeToggle`)
 - The app logic is inline in `index.html`. Charts use Chart.js and PDF export uses jsPDF, both loaded from CDNs.
 
 ## Key files
