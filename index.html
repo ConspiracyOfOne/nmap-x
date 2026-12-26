@@ -109,13 +109,16 @@
     .host-count{margin-left:auto;background:var(--layer);padding:4px 9px;border-radius:5px;white-space:nowrap;font-size:13px;font-weight:600}
     .shown-count:not([hidden]){display:block;color:var(--host-sub);font-weight:400}
     /* Accordion body: animate height for smooth open/close */
-    .accordion-body{background:var(--layer-2);padding:0 14px;color:var(--text-02);overflow:hidden;border-radius:0 0 6px 6px}
+    .accordion-body{background:#151f30;padding:0 12px;color:var(--host-sub);overflow:hidden;border-radius:0 0 8px 8px;
+      --port-alt:#1c293c;--port-chip:#203858;--port-ink:#bfdbfe;--port-open:#6ee7b7}
+    [data-theme="light"] .accordion-body{background:#fff;box-shadow:inset 0 0 0 1px var(--border);
+      --port-alt:#f1f5f9;--port-chip:#e0edff;--port-ink:#173d80;--port-open:#047857}
     .accordion-body,.port-slide{display:grid;grid-template-rows:0fr;overflow:hidden;visibility:hidden}
     .accordion-item:has(.accordion-button[aria-expanded="true"]) .accordion-body,.port-detail.expanded .port-slide{grid-template-rows:1fr;visibility:visible}
     .accordion-body > div,.port-slide > div{overflow:hidden;min-width:0}
     .data-table .port-detail > td{padding:0;border:0}
     .port-slide .port-details{margin:16px 8px 10px}
-    .accordion-body .body-inner{padding:14px 0}
+    .accordion-body .body-inner{padding:4px 0 12px}
 
   .data-table{width:100%;border-collapse:collapse;table-layout:fixed;max-width:100%}
   /* Left align everything in the table and use muted header color */
@@ -186,10 +189,20 @@
     .btn-ghost{font-family:inherit;background:transparent;border:1px solid var(--border);color:var(--text-01);padding:6px 10px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
     .btn-ghost:hover{background:var(--layer-2)}
 
-    /* Table scroll indicator */
-    .table-wrapper{position:relative;overflow:hidden}
-    .table-wrapper::after{content:'';position:absolute;top:0;right:0;bottom:0;width:40px;background:linear-gradient(90deg,transparent,var(--layer-2));pointer-events:none;opacity:0;transition:opacity 200ms ease}
-    .table-wrapper.has-scroll::after{opacity:1}
+    /* Host port tables */
+    .table-wrapper{overflow:auto}
+    .table-wrapper .data-table{display:table;min-width:620px;border-collapse:separate;border-spacing:0}
+    .table-wrapper thead th{background:var(--host-idle);color:var(--host-sub);box-shadow:none}
+    .table-wrapper .data-table th:first-child{width:128px}
+    .table-wrapper .data-table th:nth-child(2){width:94px}
+    .table-wrapper .data-table th:nth-child(n+3){width:auto}
+    .table-wrapper .port-row:nth-child(4n+3){background:var(--port-alt)}
+    .table-wrapper .port-row td{padding:8px;color:var(--text-01);font-size:14px;border-bottom:1px solid var(--border)}
+    .table-wrapper td.port-state-open{color:var(--port-open)}
+    .table-wrapper .port-state-open::before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin:0 6px 2px 0}
+    .table-wrapper .port-row .port-badge{margin:0;color:var(--port-ink);background:var(--port-chip);font:600 13px/1.35 Consolas,monospace}
+    #ipAccordion .svc-link{color:var(--host-accent);text-decoration:underline;text-underline-offset:3px}
+    #ipAccordion :is(.small-muted,.port-details,.detail-script-output){color:var(--host-sub)}
 
     /* Small utilities */
     .small-muted{color:var(--text-02);font-size:13px}
@@ -355,7 +368,7 @@
     }
 
     /* Port State Colors */
-    .port-state-open{color:#42be65;font-weight:600}
+    .port-state-open{font-weight:600}
     .port-state-filtered{color:#f1c21b;font-weight:600}
     .port-state-closed{color:#da1e28;font-weight:600}
 
@@ -2186,7 +2199,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           const rows = ports.map((p, idx) => {
             const stateClass = p.state === 'open' ? 'port-state-open' : (p.state === 'filtered' ? 'port-state-filtered' : 'port-state-closed');
             const detailHtml = renderPortDetailsHtml(p);
-            return `<tr class="port-row" data-port-idx="${idx}" style="cursor:pointer"><td><span class='port-badge'>${escapeHtml(p.portKey)}</span></td><td class='small-muted ${stateClass}'>${escapeHtml(p.state)}</td><td><a href='#' class='svc-link' data-svc='${escapeHtml(encodeURIComponent(p.svcKey))}'>${escapeHtml(p.svc)}</a></td><td class='small-muted'>${escapeHtml(p.product)}</td><td class='small-muted'>${escapeHtml(p.version)}</td></tr>
+            return `<tr class="port-row" data-port-idx="${idx}" style="cursor:pointer"><td><span class='port-badge'>${escapeHtml(p.portKey)}</span></td><td class='${stateClass}'>${escapeHtml(p.state)}</td><td><a href='#' class='svc-link' data-svc='${escapeHtml(encodeURIComponent(p.svcKey))}'>${escapeHtml(p.svc)}</a></td><td>${escapeHtml(p.product)}</td><td>${escapeHtml(p.version)}</td></tr>
             <tr class="port-detail${expandPorts ? ' expanded' : ''}" data-port-idx="${idx}"><td colspan="5"><div class="port-slide"><div>${detailHtml}</div></div></td></tr>`;
           }).join('');
           tableWrapper.innerHTML = `<table class='data-table' role='table'><thead><tr><th>Port</th><th>State</th><th>Service</th><th>Product</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -2265,12 +2278,6 @@ html[data-theme="light"] a { color: var(--text-01); }
           if(!expanded){
             buildBody(item);
             updateShownCounts();
-            setTimeout(()=>{
-              const table = tableWrapper.querySelector('.data-table');
-              if(table && table.scrollWidth > tableWrapper.clientWidth){
-                tableWrapper.classList.add('has-scroll');
-              }
-            }, 300);
           }
           slidePanels([body], !expanded);
           syncToggleLabels();

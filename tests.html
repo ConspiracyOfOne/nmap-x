@@ -254,6 +254,12 @@
             mData.ports['80/tcp'] && mData.ports['80/tcp'].open === 1 && mData.ports['80/tcp'].service.includes('Apache httpd'));
           assert('Merged scan metrics count TCP and UDP open ports accurately',
             mData.metrics.uniqueOpenPorts === 4 && mData.metrics.tcpDistinctOpen === 3 && mData.metrics.udpDistinctOpen === 1);
+          identity.closest('button').click();
+          const rows = doc.querySelectorAll('#ipAccordion .port-row');
+          assert('Host port stripes skip detail rows and preserve protocol labels',
+            rows.length === 3 && rows[0].cells[0].textContent === '53/udp' &&
+            win.getComputedStyle(rows[0]).backgroundColor !== win.getComputedStyle(rows[1]).backgroundColor &&
+            win.getComputedStyle(rows[0]).backgroundColor === win.getComputedStyle(rows[2]).backgroundColor);
 
           // 9b. Test IPv6 MAC-first addressing, merged down/up deduplication, and intra-host duplicate port merge
           const edgeParseXml = `<nmaprun>
