@@ -81,12 +81,21 @@
 
     /* lists */
     .list-group{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding-right:6px}
-    .list-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid transparent;background:transparent;cursor:pointer;border-radius:8px}
-    .list-item:hover{background:var(--layer-2)}
-    #vulnList [data-port-key].active{outline:2px solid var(--focus);outline-offset:-2px}
-    .list-item.active{outline:2px solid rgba(15,98,254,0.14);background:var(--layer-2)}
-
-    .port-badge{background:var(--interactive);color:white;padding:4px 8px;font-weight:700;border-radius:4px}
+    .list-item{display:flex;justify-content:space-between;align-items:center;text-align:left;color:var(--text-01);gap:12px;padding:9px 10px;border:1px solid transparent;background:var(--layer-2);cursor:pointer;border-radius:6px;line-height:1.65}
+    .list-item>span:last-child{flex:none;text-align:right}
+    .list-item.active,#portsTableBody tr:has([aria-pressed="true"]){box-shadow:inset 4px 0 var(--focus);background:var(--port-chip)}
+    .list-item:hover,#portsTableBody tr:hover{background:color-mix(in srgb,var(--focus) 12%,var(--layer-2))}
+    .port-badge{display:inline-block;background:var(--port-chip);color:var(--port-ink);padding:4px 8px;font:600 13px/1.35 Consolas,monospace;border-radius:4px;border:0}
+    button.port-badge{cursor:pointer}
+    #portsTable{min-width:490px}
+    #portsTable th button{border:0;padding:4px 0;color:inherit;font:inherit;background:none;cursor:pointer}
+    #portsTable th[aria-sort]:not([aria-sort="none"]) button{color:var(--focus)}
+    #portsTableBody tr:nth-child(even){background-color:var(--layer-2)}
+    #portsTableBody tr:has([aria-pressed="true"]) button{background:var(--interactive);color:white}
+    #portsTableWrapper{scroll-padding-top:48px}
+    #searchInput::placeholder{color:var(--text-02)}
+    #inventorySort,#searchInput,.btn-ghost{min-height:34px}
+    #inventorySort:hover,#searchInput:hover,.btn-ghost:hover{border-color:var(--focus)}
 
     /* IP inventory (accordion) — clean/minimal */
     #ipAccordion{max-height:78vh;overflow:auto;padding-right:6px;line-height:1.4;
@@ -116,18 +125,13 @@
     .port-slide .port-details{margin:16px 8px 10px}
     .accordion-body .body-inner{padding:4px 0 12px}
 
-  .data-table{width:100%;border-collapse:collapse;table-layout:fixed;max-width:100%}
+  .data-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;max-width:100%}
   /* Left align everything in the table and use muted header color */
-  .data-table th,.data-table td{padding:10px 8px;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:14px;color:var(--text-02);text-align:left;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .data-table th,.data-table td{padding:10px 8px;border-bottom:1px solid var(--border);font-size:14px;color:var(--text-01);text-align:left;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .data-table thead th{color:var(--text-02);background:var(--layer);font-weight:600;font-size:11.5px;position:sticky;top:0;z-index:11;border-bottom:2px solid var(--border);box-shadow:0 2px 4px rgba(0,0,0,0.15)}
-  .data-table tbody tr.port-detail:hover{background:transparent}
-  .data-table td .port-badge{margin-right:10px;display:inline-block}
-  /* Fixed column widths for consistency */
-  .data-table th:nth-child(1), .data-table td:nth-child(1){width:12%}
-  .data-table th:nth-child(2), .data-table td:nth-child(2){width:12%}
-  .data-table th:nth-child(3), .data-table td:nth-child(3){width:20%}
-  .data-table th:nth-child(4), .data-table td:nth-child(4){width:18%}
-  .data-table th:nth-child(5), .data-table td:nth-child(5){width:15%}
+  #portsTable th:nth-child(1){width:16%}
+  #portsTable th:nth-child(2),#portsTable th:nth-child(4){width:19%}
+  #portsTable th:nth-child(5){width:14%}
 
   /* Accordion actions (right side) */
   .accordion-left{flex:1;min-width:0}
@@ -185,17 +189,14 @@
 
     /* Host port tables */
     .table-wrapper{overflow:auto;max-height:56vh;scroll-padding-top:44px}
-    .table-wrapper .data-table{display:table;min-width:620px;border-collapse:separate;border-spacing:0}
+    .table-wrapper .data-table{display:table;min-width:620px}
     .table-wrapper thead th{background:var(--host-idle);color:var(--text-02);box-shadow:none}
     .table-wrapper .data-table th:first-child{width:128px}
     .table-wrapper .data-table th:nth-child(2){width:94px}
-    .table-wrapper .data-table th:nth-child(n+3){width:auto}
     .table-wrapper .port-row:nth-child(4n+3){background:var(--layer-2)}
     .table-wrapper .port-row td{padding:8px;color:var(--text-01);font-size:14px;border-bottom:1px solid var(--border)}
     .table-wrapper td.port-state-open{color:var(--positive)}
     .table-wrapper .port-state-open::before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin:0 6px 2px 0}
-    .table-wrapper .port-row .port-badge{margin:0;color:var(--port-ink);background:var(--port-chip);font:600 13px/1.35 Consolas,monospace}
-    .port-row .port-badge{border:0;cursor:pointer}
     .port-row .port-badge::before{content:"";display:inline-block;border:solid currentColor;border-width:0 1.5px 1.5px 0;width:5px;height:5px;margin:0 7px 2px 0;transform:rotate(-45deg)}
     .port-row .port-badge[aria-expanded="true"]::before{transform:rotate(45deg)}
     .port-row.selected td:first-child{box-shadow:inset 3px 0 var(--focus)}
@@ -631,7 +632,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         <section class="panel">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
             <h3 style="margin:0">Open Ports</h3>
-            <button id="toggleClosedPorts" class="btn-ghost" style="padding:6px 10px;font-size:12px">
+            <button id="toggleClosedPorts" class="btn-ghost">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><circle cx="12" cy="12" r="10"/><path d="M15 12H9"/></svg>
               Show Closed Ports
             </button>
@@ -648,11 +649,11 @@ html[data-theme="light"] a { color: var(--text-01); }
             <table id="portsTable" class="data-table">
               <thead>
                 <tr>
-                  <th style="text-align:left;cursor:pointer" data-sort="port">Port <span class="sort-ind" aria-hidden="true"></span></th>
-                  <th style="text-align:left;cursor:pointer" data-sort="proto">Protocol <span class="sort-ind" aria-hidden="true"></span></th>
-                  <th style="text-align:left;cursor:pointer" data-sort="service">Service <span class="sort-ind" aria-hidden="true"></span></th>
-                  <th style="text-align:right;cursor:pointer" data-sort="status">Status <span class="sort-ind" aria-hidden="true"></span></th>
-                  <th style="text-align:right;cursor:pointer" data-sort="count">Hosts <span class="sort-ind" aria-hidden="true"></span></th>
+                  <th style="text-align:left;cursor:pointer" data-sort="port"><button>Port <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  <th style="text-align:left;cursor:pointer" data-sort="proto"><button>Protocol <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  <th style="text-align:left;cursor:pointer" data-sort="service"><button>Service <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  <th style="text-align:right;cursor:pointer" data-sort="status"><button>Status <span class="sort-ind" aria-hidden="true"></span></button></th>
+                  <th style="text-align:right;cursor:pointer" data-sort="count"><button>Hosts <span class="sort-ind" aria-hidden="true"></span></button></th>
                 </tr>
               </thead>
               <tbody id="portsTableBody"></tbody>
@@ -665,10 +666,10 @@ html[data-theme="light"] a { color: var(--text-01); }
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
              <h3 style="margin:0" id="chartTitle">Top 10 Services</h3>
              <div style="display:flex;gap:4px">
-               <button id="chartTabServices" class="btn-ghost" style="padding:6px 10px;font-size:12px;background:var(--interactive);color:#fff">Services</button>
-               <button id="chartTabPorts" class="btn-ghost" style="padding:6px 10px;font-size:12px">Ports</button>
-               <button id="chartTabVendors" class="btn-ghost" style="padding:6px 10px;font-size:12px">MAC Vendors</button>
-                <button id="chartTabProducts" class="btn-ghost" style="padding:6px 10px;font-size:12px">Products</button>
+               <button id="chartTabServices" class="btn-ghost" style="background:var(--interactive);color:#fff">Services</button>
+               <button id="chartTabPorts" class="btn-ghost">Ports</button>
+               <button id="chartTabVendors" class="btn-ghost">MAC Vendors</button>
+                <button id="chartTabProducts" class="btn-ghost">Products</button>
              </div>
            </div>
           <div id="servicesChart" style="width:100%;max-width:none">
@@ -685,7 +686,7 @@ html[data-theme="light"] a { color: var(--text-01); }
             <div class="small-muted">Click an IP to view port details</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex:1;max-width:600px;flex-wrap:wrap">
-            <select id="inventorySort" style="padding:8px;border:1px solid var(--border);background:var(--layer-2);color:var(--text-01);border-radius:6px;flex:0 0 110px">
+            <select id="inventorySort" aria-label="Sort hosts" style="padding:8px;border:1px solid var(--border);background:var(--layer-2);color:var(--text-01);border-radius:6px;flex:0 1 160px">
               <option value="ip">Sort: IP</option>
               <option value="open">Sort: Open ports</option>
               <option value="filtered">Sort: Filtered Ports</option>
@@ -697,8 +698,8 @@ html[data-theme="light"] a { color: var(--text-01); }
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;justify-content:flex-end">
           <button id="copyIPs" class="btn-ghost">Copy IPs</button>
-          <button id="toggleHostsBtn" class="btn-ghost" style="padding:6px 10px;font-size:12px">Expand hosts</button>
-          <button id="togglePortsBtn" class="btn-ghost" style="padding:6px 10px;font-size:12px">Expand ports</button>
+          <button id="toggleHostsBtn" class="btn-ghost">Expand hosts</button>
+          <button id="togglePortsBtn" class="btn-ghost">Expand ports</button>
         </div>
         <div id="filterChip" class="small-muted" style="margin-bottom:8px;display:none"></div>
         <div id="portFilterChips" style="margin-bottom:8px;display:none"></div>
@@ -1850,16 +1851,14 @@ html[data-theme="light"] a { color: var(--text-01); }
         findings.sort((a,b) => SEVERITY_WEIGHT[b.sev] - SEVERITY_WEIGHT[a.sev] ||
           b.hosts - a.hosts || a.port - b.port || a.portKey.localeCompare(b.portKey));
         findings.forEach(v => {
-          const el = document.createElement('div');
+          const el = document.createElement('button');
           el.className = 'list-item';
           if(v.rule){
-            el.style.background = 'rgba(218,30,40,0.05)';
             const badgeText = v.source === 'hostscript' ? 'HOST' : v.port;
-            el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(badgeText)}</span> <span class='risk-badge ${escapeHtml(v.sev)}' style='margin-left:6px'>${escapeHtml(v.sev.toUpperCase())}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</div>`;
+            el.innerHTML = `<span><span class='port-badge' style='margin-left:6px'>${escapeHtml(badgeText)}</span> <span class='risk-badge ${escapeHtml(v.sev)}' style='margin-left:6px'>${escapeHtml(v.sev.toUpperCase())}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></span><span class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</span>`;
           } else {
-            el.style.background = 'rgba(241,194,27,0.05)';
             const noteText = v.eolNotes && v.eolNotes.length ? ` (${escapeHtml(v.eolNotes.join(', '))})` : '';
-            el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge medium' style='margin-left:6px'>MEDIUM</span> <span class='small-muted' style='margin-left:8px'>EOL component detected${noteText}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}</div>`;
+            el.innerHTML = `<span><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge medium' style='margin-left:6px'>MEDIUM</span> <span class='small-muted' style='margin-left:8px'>EOL component detected${noteText}</span></span><span class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}</span>`;
           }
           if(v.source === 'hostscript'){
             el.addEventListener('click', ()=> toggleFilter(v.source, v.portKey, el));
@@ -1883,7 +1882,8 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     function renderPorts(){
       vulnList.querySelectorAll('[data-port-key]').forEach(row => {
-        row.classList.toggle('active', ACTIVE_PORT_KEYS.has(row.dataset.portKey));
+        const active = row.classList.toggle('active', ACTIVE_PORT_KEYS.has(row.dataset.portKey));
+        row.setAttribute('aria-pressed', String(active));
       });
       const portsTableBody = document.getElementById('portsTableBody');
       if(!portsTableBody) return;
@@ -1903,7 +1903,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       const arr = Object.values(DATA.ports)
         .filter(p => showClosedPorts || p.open > 0)
         .sort((a,b) => cmp(a,b) || (parseInt(a.port,10)-parseInt(b.port,10)));
-      arr.forEach(p => { 
+      arr.forEach((p, index) => {
         const tr = document.createElement('tr'); 
         // Short service name in the cell; full name|product|version in the tooltip
         const serviceName = p.serviceName || p.service || '-';
@@ -1912,16 +1912,18 @@ html[data-theme="light"] a { color: var(--text-01); }
         const statusColor = isActive ? 'var(--positive)' : 'var(--text-02)';
         const statusText = isActive ? 'Active' : 'Inactive';
         tr.innerHTML = `
-          <td style="text-align:left"><span class="port-badge">${escapeHtml(p.port)}</span></td>
+          <td><button class="port-badge" aria-label="Filter ${escapeHtml(p.portKey)}" aria-pressed="${ACTIVE_PORT_KEYS.has(p.portKey)}">${escapeHtml(p.port)}</button></td>
           <td style="text-align:left">${escapeHtml(p.proto || 'tcp')}</td>
           <td style="text-align:left" title="${escapeHtml(serviceFull)}">${escapeHtml(serviceName)}</td>
           <td style="text-align:right"><span style="display:inline-flex;align-items:center;gap:6px;justify-content:flex-end"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${statusColor}"></span>${statusText}</span></td>
           <td style="text-align:right">${p.open}</td>
         `;
         tr.style.cursor = 'pointer';
-        const isSelected = ACTIVE_PORT_KEYS.has(p.portKey);
-        if(isSelected) tr.style.background = 'rgba(15,98,254,0.12)';
-        tr.addEventListener('click', ()=> togglePortFilter(p.portKey));
+        tr.addEventListener('click', ()=>{
+          const restoreFocus = tr.contains(document.activeElement);
+          togglePortFilter(p.portKey);
+          if(restoreFocus) portsTableBody.rows[index].querySelector('button').focus({preventScroll:true});
+        });
         portsTableBody.appendChild(tr);
       }); 
       // Update sort indicators

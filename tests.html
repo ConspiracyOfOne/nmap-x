@@ -153,18 +153,21 @@
           assert('Filtered host reports the visible port count', !shownCount.hidden && shownCount.textContent === '1 shown');
           assert('Host rows reflect the selected port filter', doc.querySelectorAll('#ipAccordion .port-row.selected').length === 2);
           assert('Both tables select the open port and hide unrelated ports',
-            !!openRow('8443').style.background && api.getVisibleIps().length === 2 &&
+            !!openRow('8443').querySelector('button[aria-pressed="true"]') && api.getVisibleIps().length === 2 &&
             shownPorts().join() === '8443/tcp,8443/tcp');
-          openRow('443').click();
+          const selectPort = openRow('443').querySelector('button');
+          selectPort.focus();
+          selectPort.click();
+          assert('Port selection retains focus after rendering', doc.activeElement === openRow('443').querySelector('button'));
           doc.getElementById('toggleHostsBtn').click();
           assert('Selecting another port highlights its finding and shows both',
             !!doc.querySelector('#vulnList [data-port-key="443/tcp"].active') &&
             shownPorts().join() === '443/tcp,8443/tcp,443/tcp,8443/tcp');
           scriptRow.click();
-          assert('Clicking again deselects only that port', !openRow('8443').style.background &&
-            !scriptRow.classList.contains('active') && !!openRow('443').style.background);
+          assert('Clicking again deselects only that port', !openRow('8443').querySelector('button[aria-pressed="true"]') &&
+            !scriptRow.classList.contains('active') && !!openRow('443').querySelector('button[aria-pressed="true"]'));
           doc.getElementById('clearPortFilter').click();
-          assert('Clear ports resets both tables', !doc.querySelector('#vulnList .active') && !openRow('443').style.background);
+          assert('Clear ports resets both tables', !doc.querySelector('#vulnList .active') && !openRow('443').querySelector('button[aria-pressed="true"]'));
 
           // 5. Test loading built-in example scan
           doc.getElementById('dockLoadExample').click();
