@@ -155,11 +155,11 @@
           assert('buildFormattedText includes hostname, IP, and Apache 2.4.41 port rows',
             fmtReport.includes('Nmap scan report for web2.example.test (192.0.2.11)') && fmtReport.includes('Apache httpd 2.4.41'));
 
-          // 6. Test Risk severity badges rendered in #vulnList and Host Inventory headers
+          // 6. Test Risk severity badges rendered in #vulnList only (removed from Host Inventory headers)
           const vulnBadges = doc.querySelectorAll('#vulnList .risk-badge');
           assert('Severity badges are rendered in Potentially Risky Ports list', vulnBadges.length > 0, `count=${vulnBadges.length}`);
           const hostBadges = doc.querySelectorAll('#ipAccordion .accordion-button .risk-badge');
-          assert('Severity badges are rendered in Host Inventory headers', hostBadges.length > 0, `count=${hostBadges.length}`);
+          assert('Severity badges are not rendered in Host Inventory headers', hostBadges.length === 0, `count=${hostBadges.length}`);
 
           // 7. Test Apache 2.4.41 EOL is detected in example scan risks
           const aggRisks = api.aggregateDatasetRisks(data1);

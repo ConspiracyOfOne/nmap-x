@@ -2180,10 +2180,8 @@ html[data-theme="light"] a { color: var(--text-01); }
         const right = document.createElement('div'); right.className = 'accordion-right accordion-actions';
         const toggleBtn = document.createElement('button'); toggleBtn.className = 'accordion-button'; toggleBtn.setAttribute('aria-expanded','false'); toggleBtn.setAttribute('aria-controls', 'body-' + ip.replace(/[^a-z0-9]/gi,'_'));
         const openCount = e.ports.filter(p => p.state === 'open').length;
-        const maxSev = hostMaxSeverity(e);
-        const riskBadge = maxSev ? ` <span class="risk-badge ${escapeHtml(maxSev)}" style="margin-left:6px" title="Highest heuristic risk: ${escapeHtml(maxSev.toUpperCase())}">${escapeHtml(maxSev.toUpperCase())}</span>` : '';
         const macLine = e.mac ? ` <div class="small-muted" style="font-size:11px;margin-top:2px">MAC ${escapeHtml(e.mac)}${e.vendor ? ' · ' + escapeHtml(e.vendor) : ''}</div>` : '';
-        toggleBtn.innerHTML = `<div><strong>${escapeHtml(ip)}</strong>${ e.hostnames.length ? ' — ' + escapeHtml(e.hostnames.join(', ')) : '' }${ e.os && e.os.length ? ' <span class="small-muted">[' + escapeHtml(e.os[0].name) + ']</span>' : '' }${riskBadge}${macLine}</div><div class='small-muted mono'>${openCount} open <span class="shown-count">${openCount} shown</span></div>`;
+        toggleBtn.innerHTML = `<div><strong>${escapeHtml(ip)}</strong>${ e.hostnames.length ? ' — ' + escapeHtml(e.hostnames.join(', ')) : '' }${ e.os && e.os.length ? ' <span class="small-muted">[' + escapeHtml(e.os[0].name) + ']</span>' : '' }${macLine}</div><div class='small-muted mono'>${openCount} open <span class="shown-count">${openCount} shown</span></div>`;
         item._shownCountEl = toggleBtn.querySelector('.shown-count');
         left.appendChild(toggleBtn);
         const copyBtn = document.createElement('button'); 
