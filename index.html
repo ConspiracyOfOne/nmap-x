@@ -1107,17 +1107,19 @@ html[data-theme="light"] a { color: var(--text-01); }
     const EOL_RULES = [
       {product:'nginx',        minMajor:1, minMinor:20, minPatch:0,  note:'nginx < 1.20 is EOL'},
       {product:'OpenSSH',      minMajor:8, minMinor:0,  minPatch:0,  note:'OpenSSH < 8.0 is EOL'},
-      {product:'Apache httpd', minMajor:2, minMinor:4,  minPatch:50, matchAlt:'apache', exclude:'tomcat', note:'Apache httpd < 2.4.50 has known CVEs'},
-      {product:'MySQL',        minMajor:8, minMinor:0,  minPatch:0,  note:'MySQL < 8.0 is EOL'},
+      {product:'Apache httpd', minMajor:2, minMinor:4,  minPatch:50, note:'Apache httpd < 2.4.50 has known CVEs'},
+      {product:'MySQL',        minMajor:8, minMinor:0,  minPatch:0,  excludeVersion:'mariadb', note:'MySQL < 8.0 is EOL'},
       {product:'PostgreSQL',   minMajor:12,minMinor:0,  minPatch:0,  note:'PostgreSQL < 12 is EOL'},
       {product:'Redis',        minMajor:6, minMinor:2,  minPatch:0,  note:'Redis < 6.2 is EOL'}
     ];
     function isEol(product, version){
       if(!product || !version) return null;
       const pLower = String(product).toLowerCase();
+      const vLower = String(version).toLowerCase();
       const rule = EOL_RULES.find(r => {
         if(r.exclude && pLower.includes(r.exclude)) return false;
-        return pLower.includes(r.product.toLowerCase()) || (r.matchAlt && pLower.includes(r.matchAlt));
+        if(r.excludeVersion && vLower.includes(r.excludeVersion)) return false;
+        return pLower.includes(r.product.toLowerCase());
       });
       if(!rule) return null;
       const m = String(version).match(/^(\d+)\.(\d+)(?:\.(\d+))?/);

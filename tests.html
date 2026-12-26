@@ -86,6 +86,10 @@
           assert('isEol flags Apache httpd 2.4.41 (< 2.4.50)', !!api.isEol('Apache httpd', '2.4.41'));
           assert('isEol does not flag Apache httpd 2.4.50', api.isEol('Apache httpd', '2.4.50') === null);
           assert('isEol does not falsely flag Apache Tomcat 2.3', api.isEol('Apache Tomcat', '2.3.1') === null);
+          assert('isEol does not falsely flag Apache Coyote or ZooKeeper',
+            api.isEol('Apache Coyote JSP engine', '1.1') === null && api.isEol('Apache ZooKeeper', '3.4.0') === null);
+          assert('isEol does not falsely flag MariaDB wire-protocol banners as MySQL < 8.0',
+            api.isEol('MySQL', '5.5.5-10.6.12-MariaDB') === null && !!api.isEol('MySQL', '5.7.38'));
           assert('isEol flags nginx 1.18.0 (< 1.20)', !!api.isEol('nginx', '1.18.0'));
 
           // 4. Test evaluatePortRisk ignores closed/filtered ports
