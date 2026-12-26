@@ -288,6 +288,15 @@
           assert('Full JSON export still includes all 2 hosts while filter is active',
             jsonFullWhileFiltered.hostCount === 2 && !!jsonFullWhileFiltered.ips['10.0.0.1']);
 
+          // Opening Export immediately after typing flushes pending search debounce
+          searchInput.value = '10.0.0.1';
+          searchInput.dispatchEvent(new win.Event('input'));
+          doc.getElementById('dockExportData').click();
+          assert('Opening Export flushes debounced search before computing filtered export scope',
+            api.getExportScope() === 'filtered' && api.getVisibleIps().join(',') === '10.0.0.1' &&
+            JSON.parse(api.buildJsonString('filtered')).hostCount === 1);
+          doc.getElementById('cancelExportBtn').click();
+
           // Search should not match closed ports hidden from Host Inventory
           searchInput.value = '23/tcp';
           searchInput.dispatchEvent(new win.Event('input'));

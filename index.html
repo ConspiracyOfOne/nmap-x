@@ -1466,6 +1466,8 @@ html[data-theme="light"] a { color: var(--text-01); }
       if(toggleClosedPorts) toggleClosedPorts.innerHTML = showClosedPorts ? icon + ' Hide Closed' : icon + ' Show Closed';
     }
     function reset(){ 
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
       DATA={ips:{},ports:{},services:{},hostCount:0,hostsDown:0,downHosts:[],extraports:{},scanInfo:{},metrics:null,portNumbers:{}}; 
       ACTIVE_FILTER={type:null,key:null}; 
       VISIBLE_IPS=[];
@@ -1477,9 +1479,14 @@ html[data-theme="light"] a { color: var(--text-01); }
       showAllPorts=false;
       showEmptyHosts=false;
       showClosedPorts=false;
+      exportScope='full';
+      currentRawXml='';
       syncClosedPortsLabel();
       if(searchInput) searchInput.value = '';
       if(searchResults) searchResults.style.display = 'none';
+      if(filterChip){ filterChip.style.display = 'none'; filterChip.innerHTML = ''; }
+      const pfc = document.getElementById('portFilterChips');
+      if(pfc){ pfc.style.display = 'none'; pfc.innerHTML = ''; }
       const emptyHostsNotice = document.getElementById('emptyHostsNotice');
       if(emptyHostsNotice){ emptyHostsNotice.style.display = 'none'; emptyHostsNotice.innerHTML = ''; }
       if(clearSearch) clearSearch.style.display = 'none';
@@ -3261,6 +3268,11 @@ html[data-theme="light"] a { color: var(--text-01); }
           toast('No scan data to export');
           return;
         }
+        if(searchDebounceTimer){
+          clearTimeout(searchDebounceTimer);
+          searchDebounceTimer = null;
+          renderIPs();
+        }
         setExportScope(hasActiveFilter() ? 'filtered' : 'full');
       }, true);
     }
@@ -3302,10 +3314,12 @@ html[data-theme="light"] a { color: var(--text-01); }
     // ============================================================================
     searchInput.addEventListener('input', ()=> {
       clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(()=> renderIPs(), 300);
+      searchDebounceTimer = setTimeout(()=> { searchDebounceTimer = null; renderIPs(); }, 300);
     });
     
     clearSearch.addEventListener('click', ()=> {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
       searchInput.value = '';
       renderIPs();
     });
