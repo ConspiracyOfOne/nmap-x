@@ -425,11 +425,10 @@
           assert('Manual toggle leaves later hosts expanded', portsButton.textContent === 'Collapse ports' &&
             nextDetails.length > 0 && Array.from(nextDetails).every(d => d.classList.contains('expanded')));
           const slide = nextDetails[0].querySelector('.port-slide');
-          const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
           function checkSlide(label, panel, expand){
             const animation = panel.getAnimations()[0];
             const full = panel.firstElementChild.offsetHeight;
-            if(!reduced && animation){
+            if(animation){
               animation.pause();
               animation.currentTime = 200;
               const mid = panel.getBoundingClientRect().height;
@@ -437,7 +436,7 @@
                 mid > 0 && mid < full && win.getComputedStyle(panel).visibility === 'visible', mid + '/' + full);
               animation.finish();
             } else {
-              assert(label + ' skips motion only when requested', reduced && !animation);
+              assert(label + ' starts even with reduced motion', false);
             }
             assert(label + ' reaches final height', full > 0 && panel.offsetHeight === (expand ? full : 0));
           }

@@ -3076,7 +3076,6 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     function slidePanels(panels, expand){
       // Measure the inner content before starting any animations in a bulk toggle.
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const sizes = panels.map(panel => {
         const running = panel.getAnimations()[0];
         const full = panel.firstElementChild.offsetHeight;
@@ -3085,7 +3084,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       });
       sizes.forEach(({panel, running, from, to}) => {
         if(running) running.cancel();
-        if(reduced || from === to) return;
+        if(from === to) return;
         panel.animate([
           {height: from + 'px', visibility: 'visible'},
           {height: to + 'px', visibility: 'visible'}
