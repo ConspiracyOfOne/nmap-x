@@ -212,6 +212,20 @@
           doc.getElementById('modalClose').click();
           assert('Viewer returns focus to the invoking host action', doc.activeElement === rawButton);
 
+          for(const width of [320,390,768,1280]){
+            frame.style.width = width + 'px';
+            await wait(60);
+            const root = doc.documentElement;
+            assert('Dashboard fits ' + width + 'px and contains table overflow',
+              root.scrollWidth <= root.clientWidth &&
+              ['.action-toolbar','.summary-grid','#ip-inventory-panel'].every(selector => {
+                const box = doc.querySelector(selector);
+                return box.scrollWidth <= box.clientWidth + 1;
+              }), root.scrollWidth + '/' + root.clientWidth + ' ' + Array.from(doc.querySelectorAll('body *'))
+                .filter(el => el.getBoundingClientRect().right > root.clientWidth && !el.closest('table'))
+                .slice(0,8).map(el => el.id || el.className || el.tagName).join(' '));
+          }
+
           // 8. Test non-destructive XML validation on invalid upload
           api.parseNmapXml('<not-nmap><broken></not-nmap>', 'bad.xml');
           await wait(200);
