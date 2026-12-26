@@ -427,7 +427,7 @@
           const slide = nextDetails[0].querySelector('.port-slide');
           function checkSlide(label, panel, expand){
             const animation = panel.getAnimations()[0];
-            const full = panel.firstElementChild.offsetHeight;
+            const full = panel.firstElementChild.scrollHeight;
             if(animation){
               animation.pause();
               animation.currentTime = 200;

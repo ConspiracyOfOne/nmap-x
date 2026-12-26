@@ -101,8 +101,8 @@
     .accordion-button[aria-expanded="true"]{background:var(--layer-2)}
     /* Accordion body: animate height for smooth open/close */
     .accordion-body{background:var(--layer-2);padding:0 14px;color:var(--text-02);overflow:hidden;border-radius:0 0 6px 6px}
-    .accordion-body,.port-slide{height:0;overflow:hidden;visibility:hidden}
-    .accordion-item:has(.accordion-button[aria-expanded="true"]) .accordion-body,.port-detail.expanded .port-slide{height:auto;visibility:visible}
+    .accordion-body,.port-slide{display:grid;grid-template-rows:0fr;overflow:hidden;visibility:hidden}
+    .accordion-item:has(.accordion-button[aria-expanded="true"]) .accordion-body,.port-detail.expanded .port-slide{grid-template-rows:1fr;visibility:visible}
     .accordion-body > div,.port-slide > div{overflow:hidden;min-width:0}
     .data-table .port-detail > td{padding:0;border:0}
     .port-slide .port-details{margin:16px 8px 10px}
@@ -3075,19 +3075,16 @@ html[data-theme="light"] a { color: var(--text-01); }
     if(inventorySort) inventorySort.addEventListener('change', (e)=>{ inventorySortKey = e.target.value; renderIPs(); });
 
     function slidePanels(panels, expand){
-      // Measure the inner content before starting any animations in a bulk toggle.
-      const sizes = panels.map(panel => {
+      // Fractional rows follow the content as nested port panels change height.
+      panels.forEach(panel => {
         const running = panel.getAnimations()[0];
-        const full = panel.firstElementChild.offsetHeight;
-        const from = running ? panel.getBoundingClientRect().height : (expand ? 0 : full);
-        return {panel, running, from, to: expand ? full : 0};
-      });
-      sizes.forEach(({panel, running, from, to}) => {
-        if(running) running.cancel();
-        if(from === to) return;
+        if(running){
+          running.reverse();
+          return;
+        }
         panel.animate([
-          {height: from + 'px', visibility: 'visible'},
-          {height: to + 'px', visibility: 'visible'}
+          {gridTemplateRows: expand ? '0fr' : '1fr', visibility: 'visible'},
+          {gridTemplateRows: expand ? '1fr' : '0fr', visibility: 'visible'}
         ], {duration: 400, easing: 'cubic-bezier(0.4, 0, 0.2, 1)'});
       });
     }
