@@ -1405,12 +1405,12 @@ html[data-theme="light"] a { color: var(--text-01); }
     });
 
     function syntaxHighlightXml(xml){
-      // Single-pass XML syntax highlighting so generated <span class="..."> attributes are never re-matched
+      // Single-pass XML syntax highlighting; consume quoted attribute values intact so '>' inside values never splits a tag
       const escaped = String(xml || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
-      return escaped.replace(/(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?[\w:-]+)([\s\S]*?)(\/?&gt;)/g, (m, comment, tagOpen, attrs, tagClose) => {
+      return escaped.replace(/(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?[\w:-]+)((?:"[^"]*"|'[^']*'|&(?!(?:lt|gt);)|[^"&'])*?)(\/?&gt;)/g, (m, comment, tagOpen, attrs, tagClose) => {
         if(comment) return `<span class="xml-comment">${comment}</span>`;
         const highlightedAttrs = attrs.replace(/([\w:-]+)=("[^"]*"|'[^']*')/g, '<span class="xml-attr">$1</span>=<span class="xml-value">$2</span>');
         return `<span class="xml-tag">${tagOpen}</span>${highlightedAttrs}<span class="xml-tag">${tagClose}</span>`;

@@ -74,10 +74,12 @@
           assert('All external CDN scripts specify SRI integrity and crossorigin="anonymous"',
             cdnScripts.length === 2 && cdnScripts.every(s => /^sha384-/.test(s.getAttribute('integrity') || '') && s.getAttribute('crossorigin') === 'anonymous'));
 
-          // 2. Test syntaxHighlightXml does not corrupt its own span attributes
-          const rawSample = '<host><status state="up"/><ports><port protocol="tcp" portid="80"><service name="http" product="nginx"/></port></ports></host>';
+          // 2. Test syntaxHighlightXml does not corrupt its own span attributes or split on '>' inside attribute values
+          const rawSample = '<host><status state="up"/><ports><port protocol="tcp" portid="80"><service name="http" product="nginx"/><script id="banner" output="a -> b"/></port></ports></host>';
           const highlighted = api.syntaxHighlightXml(rawSample);
           assert('syntaxHighlightXml does not match its own class attributes', !highlighted.includes('<span <span') && !highlighted.includes('>"xml-attr"</span>'), highlighted);
+          assert('syntaxHighlightXml keeps quoted attribute values containing > intact',
+            highlighted.includes('<span class="xml-attr">output</span>=<span class="xml-value">"a -&gt; b"</span><span class="xml-tag">/&gt;</span>'), highlighted);
           const tmp = doc.createElement('div');
           tmp.innerHTML = highlighted;
           assert('syntaxHighlightXml round-trips exact XML textContent', tmp.textContent === rawSample, `got "${tmp.textContent}"`);
