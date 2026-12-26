@@ -157,6 +157,11 @@
 
           // 6. Test Risk severity badges rendered in #vulnList only (removed from Host Inventory headers)
           assert('Heuristic disclaimer appears once', doc.getElementById('vulnSection').textContent.split('Heuristic exposure indicators').length === 2);
+          const closedButton = doc.getElementById('toggleClosedPorts');
+          closedButton.click();
+          assert('Closed port toggle names what it hides', closedButton.textContent.trim() === 'Hide Closed Ports');
+          closedButton.click();
+          assert('Closed port toggle names what it shows', closedButton.textContent.trim() === 'Show Closed Ports');
           const vulnBadges = doc.querySelectorAll('#vulnList .risk-badge');
           assert('Severity badges are rendered in Potentially Risky Ports list', vulnBadges.length > 0, `count=${vulnBadges.length}`);
           const hostBadges = doc.querySelectorAll('#ipAccordion .accordion-button .risk-badge');
