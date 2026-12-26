@@ -9,6 +9,9 @@ Single-file HTML/CSS/JS visualizer for Nmap XML scan reports. The app lives in `
 $testUrl = ([uri](Resolve-Path .\tests.html).Path).AbsoluteUri
 $dom = chrome.exe --headless=new --disable-gpu --allow-file-access-from-files --virtual-time-budget=15000 --dump-dom $testUrl | Out-String
 if ($dom -notmatch '<title>TESTS_DONE</title>') { throw $dom }
+# Repeat with reduced motion enabled, regardless of the Windows setting.
+$dom = chrome.exe --headless=new --disable-gpu --force-prefers-reduced-motion --allow-file-access-from-files --virtual-time-budget=15000 --dump-dom "${testUrl}?reduced-motion" | Out-String
+if ($dom -notmatch '<title>TESTS_DONE</title>') { throw $dom }
 ```
 The assertion summary appears in `<pre id="result">`. A title of `RUNNING_TESTS` means the dump finished before the tests did.
 

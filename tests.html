@@ -32,6 +32,9 @@
           const win = frame.contentWindow;
           const doc = frame.contentDocument;
           const api = win.NMAP_ANALYZER;
+          if(new URLSearchParams(location.search).has('reduced-motion')){
+            assert('Chrome reports reduced motion in the app frame', win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+          }
 
           assert('Public API NMAP_ANALYZER is exposed', !!api && typeof api.parseNmapXml === 'function' && typeof api.getData === 'function');
 
