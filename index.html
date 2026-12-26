@@ -26,7 +26,7 @@
       font-size:14px;
     }
 
-    html,body{height:100%;margin:0;background:var(--bg);color:var(--text-01)}
+    html,body{min-height:100%;margin:0;background:var(--bg);color:var(--text-01)}
     .container{max-width:1300px;width:calc(100% - 40px);margin:20px auto;padding-bottom:24px}
 
     /* Banner — clean/minimal: subtle radius, restrained color, more whitespace */
@@ -229,7 +229,10 @@
     .port-details .detail-script-output{margin:4px 0 0;white-space:pre-wrap;font-family: Consolas,monospace;font-size:11px;color:var(--text-02);background:var(--layer);padding:6px 8px;border-left:2px solid var(--border)}
 
     /* Action toolbar (below the banner) */
+    html{scroll-padding-top:88px}
     .action-toolbar{
+      position:sticky;top:8px;z-index:20;
+      box-shadow:0 6px 16px rgba(0,0,0,.12);
       display:flex;
       flex-wrap:wrap;
       gap:8px;
@@ -259,12 +262,17 @@
       text-decoration:none;
       font-size:13px;
     }
-    .dock-btn:hover{
+    .dock-btn:focus-visible,.dock-btn:hover{
       background:var(--layer-2);
       border-color:var(--border);
     }
+    .dock-btn svg{color:var(--focus)}
+    #dockClearData svg{color:var(--error-text)}
+    #dockLoadScan{background:var(--interactive);color:white;font-weight:600}
+    #dockLoadScan:hover{background:var(--interactive-hover)}
+    #dockLoadScan svg,.dock-btn:active svg,#dockClearData:active svg{color:inherit}
     .dock-btn:active{background:var(--interactive);color:#ffffff}
-    .dock-btn svg{width:18px;height:18px;flex-shrink:0}
+    .dock-btn svg{width:20px;height:20px;flex-shrink:0}
     .dock-separator{width:1px;height:28px;background:var(--border);margin:0 6px}
 
     /* Export Modal */
@@ -338,7 +346,7 @@
       .dock-btn{min-width:44px;padding:10px}
     }
     @media (min-width:641px){
-      .dock-btn{padding:10px 16px}
+      .dock-btn{padding:8px 12px}
     }
 
     /* Loading & Empty States — clean/minimal */
@@ -561,26 +569,26 @@ html[data-theme="light"] a { color: var(--text-01); }
     </header>
 
     <!-- Action toolbar (below banner) -->
-    <div class="action-toolbar">
-      <button class="dock-btn" id="dockLoadExample" title="Load Example">
+    <div class="action-toolbar" role="group" aria-label="Report actions">
+      <button class="dock-btn" id="dockLoadExample" aria-label="Load Example" title="Preview a sample report">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><path d="M22 22H2"/><path d="M21 22V14.5C21 13.6716 20.3284 13 19.5 13H16.5C15.6716 13 15 13.6716 15 14.5V22"/><path d="M15 22V5C15 3.58579 15 2.87868 14.5607 2.43934C14.1213 2 13.4142 2 12 2C10.5858 2 9.87868 2 9.43934 2.43934C9 2.87868 9 3.58579 9 5V22"/><path d="M9 22V9.5C9 8.67157 8.32843 8 7.5 8H4.5C3.67157 8 3 8.67157 3 9.5V22"/></svg>
         <span class="dock-btn-text">Load Example</span>
       </button>
       
-      <button class="dock-btn" id="dockClearData" title="Clear Data" style="display:none">
+      <button class="dock-btn" id="dockClearData" aria-label="Clear Data" title="Clear the current report" style="display:none">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><path d="M20.5001 6H3.5"/><path d="M18.8332 8.5L18.3732 15.3991C18.1962 18.054 18.1077 19.3815 17.2427 20.1907C16.3777 21 15.0473 21 12.3865 21H11.6132C8.95235 21 7.62195 21 6.75694 20.1907C5.89194 19.3815 5.80344 18.054 5.62644 15.3991L5.1665 8.5"/><path d="M9.5 11L10 16"/><path d="M14.5 11L14 16"/><path d="M6.5 6C6.55588 6 6.58382 6 6.60915 5.99936C7.43259 5.97849 8.15902 5.45491 8.43922 4.68032C8.44784 4.65649 8.45667 4.62999 8.47434 4.57697L8.57143 4.28571C8.65431 4.03708 8.69575 3.91276 8.75071 3.8072C8.97001 3.38607 9.37574 3.09364 9.84461 3.01877C9.96213 3 10.0932 3 10.3553 3H13.6447C13.9068 3 14.0379 3 14.1554 3.01877C14.6243 3.09364 15.03 3.38607 15.2493 3.8072C15.3043 3.91276 15.3457 4.03708 15.4286 4.28571L15.5257 4.57697C15.5433 4.62992 15.5522 4.65651 15.5608 4.68032C15.841 5.45491 16.5674 5.97849 17.3909 5.99936C17.4162 6 17.4441 6 17.5 6"/></svg>
         <span class="dock-btn-text">Clear Data</span>
       </button>
       
       <div class="dock-separator"></div>
       
-      <label for="dockFileInput" class="dock-btn" title="Load Scan" style="margin:0">
+      <button id="dockLoadScan" class="dock-btn" title="Open an Nmap XML file" aria-label="Load Scan">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><path d="M17 9.00195C19.175 9.01406 20.3529 9.11051 21.1213 9.8789C22 10.7576 22 12.1718 22 15.0002V16.0002C22 18.8286 22 20.2429 21.1213 21.1215C20.2426 22.0002 18.8284 22.0002 16 22.0002H8C5.17157 22.0002 3.75736 22.0002 2.87868 21.1215C2 20.2429 2 18.8286 2 16.0002L2 15.0002C2 12.1718 2 10.7576 2.87868 9.87889C3.64706 9.11051 4.82497 9.01406 7 9.00195"/><path d="M12 15L12 2M12 2L15 5.5M12 2L9 5.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span class="dock-btn-text">Load Scan</span>
-      </label>
+      </button>
       <input type="file" id="dockFileInput" accept=".xml" style="display:none" />
       
-      <button class="dock-btn" id="dockExportData" title="Export Data">
+      <button class="dock-btn" id="dockExportData" aria-label="Export Data" title="Export CSV, JSON or PDF">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><path d="M13 11L22 2M22 2H16.6562M22 2V7.34375"/><path d="M22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2"/></svg>
         <span class="dock-btn-text">Export Data</span>
       </button>
@@ -593,7 +601,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       </button>
 
       <!-- Keyboard help - all screen sizes -->
-      <button class="dock-btn" id="dockKeyboardHelp" title="Keyboard shortcuts">
+      <button class="dock-btn" id="dockKeyboardHelp" aria-label="Keyboard shortcuts" title="Help and keyboard shortcuts">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="20" height="20"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <span class="dock-btn-text">Help</span>
       </button>
@@ -1217,6 +1225,8 @@ html[data-theme="light"] a { color: var(--text-01); }
     function updateThemeBtnIcon(theme){
       const themeBtn = document.getElementById('dockThemeToggle');
       if(themeBtn){
+        themeBtn.title = theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+        themeBtn.setAttribute('aria-label', themeBtn.title);
         themeBtn.innerHTML = (theme === 'light' ? MOON_SVG : SUN_SVG) + '<span class="dock-btn-text">Theme</span>';
       }
     }
@@ -3006,6 +3016,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     // ============================================================================
     const exportModal = document.getElementById('exportModal');
 
+    document.getElementById('dockLoadScan').addEventListener('click', ()=> document.getElementById('dockFileInput').click());
     const dockLoadExample = document.getElementById('dockLoadExample');
     if(dockLoadExample) dockLoadExample.addEventListener('click', loadExampleScan);
 

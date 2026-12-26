@@ -553,6 +553,10 @@
             }
           }
           checkScrollbar();
+          const themeControl = doc.getElementById('dockThemeToggle');
+          assert('Dock controls have accessible names, including the destination theme',
+            Array.from(doc.querySelectorAll('.dock-btn')).every(b => b.matches('button[aria-label]')) &&
+            themeControl.title.includes(doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
           const themeAfter1 = doc.documentElement.getAttribute('data-theme');
           doc.getElementById('chartTabProducts').click();
           doc.getElementById('dockThemeToggle').click();
