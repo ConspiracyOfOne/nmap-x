@@ -2802,26 +2802,18 @@ html[data-theme="light"] a { color: var(--text-01); }
     });
     
     // ============================================================================
-    // FILE INPUT FROM EMPTY STATE
-    // When user clicks "Upload Scan File" button in empty state
-    // ============================================================================
-    // EMPTY STATE FILE INPUT HANDLER
-    // When user clicks "Upload Scan File" button in empty state
+    // FILE INPUT HANDLERS
     // ============================================================================
     const fileEmptyState = document.getElementById('fileEmptyState');
     const uploadEmptyStateBtn = document.getElementById('uploadEmptyStateBtn');
-    
-    log('ðŸ“‚ Empty state file input found:', !!fileEmptyState);
-    log('ðŸ”˜ Upload button found:', !!uploadEmptyStateBtn);
-    
-    // Button triggers file input click
+
     if(uploadEmptyStateBtn && fileEmptyState){
       uploadEmptyStateBtn.addEventListener('click', ()=>{
-        log('ðŸ–±ï¸ Upload button clicked, opening file dialog');
+        log('Upload button clicked, opening file dialog');
         fileEmptyState.click();
       });
     }
-    
+
     for(const input of [fileEmptyState, document.getElementById('dockFileInput')]){
       if(input) input.addEventListener('change', ()=>{
         loadXmlFile(input.files[0]);
@@ -2833,7 +2825,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     // LOAD EXAMPLE DATA HANDLER
     // ============================================================================
     function loadExampleScan(){
-      log('ðŸ“¥ Load Example clicked');
+      log('Load Example clicked');
       const sample = `<?xml version="1.0"?>
 <nmaprun scanner="nmap" version="7.92" args="nmap -sV example.test" start="1640000000">
   <host>
