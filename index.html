@@ -2268,10 +2268,20 @@ html[data-theme="light"] a { color: var(--text-01); }
         // Hide hosts with zero open ports unless user opted in
         if(!showEmptyHosts && !e.ports.some(p => p.state === 'open')) return;
 
-        // Enhanced search across all fields
+        // Enhanced search across all fields (open ports only to match inventory display)
         if(q){
-          let match = false;
-          match = ip.includes(q) || e.hostnames.join(' ').toLowerCase().includes(q) || (e.mac||'').toLowerCase().includes(q) || (e.vendor||'').toLowerCase().includes(q) || e.ports.some(p => p.portKey.includes(q) || String(p.port || '').includes(q) || p.svcKey.toLowerCase().includes(q) || p.svc.toLowerCase().includes(q) || p.product.toLowerCase().includes(q) || p.version.toLowerCase().includes(q));
+          const match = ip.toLowerCase().includes(q)
+            || e.hostnames.join(' ').toLowerCase().includes(q)
+            || (e.mac||'').toLowerCase().includes(q)
+            || (e.vendor||'').toLowerCase().includes(q)
+            || e.ports.some(p => p.state === 'open' && (
+              p.portKey.toLowerCase().includes(q)
+              || String(p.port || '').includes(q)
+              || p.svcKey.toLowerCase().includes(q)
+              || p.svc.toLowerCase().includes(q)
+              || p.product.toLowerCase().includes(q)
+              || p.version.toLowerCase().includes(q)
+            ));
           if(!match) return;
         }
         filtered.push(ip);
@@ -2326,7 +2336,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           extras += `<div class="small-muted" style="margin-top:8px">Extra ports: ` + e.extraports.map(x => `${escapeHtml(x.state)} × ${x.count}`).join(', ') + `</div>`;
         }
         if(e.scripts && e.scripts.length){
-          extras += `<div style="margin-top:8px">` + e.scripts.map(s => `<details><summary class="small-muted">${escapeHtml(s.id)}</summary><pre class="mono small-muted" style="white-space:pre-wrap;margin:4px 0">${escapeHtml(s.output)}</pre></details>`).join('') + `</div>`;
+          extras += `<div style="margin-top:8px">` + e.scripts.map(s => `<details><summary class="small-muted">${escapeHtml(s.id)}</summary><pre class="mono small-muted" style="white-space:pre-wrap;margin:4px 0">${escapeHtml(scriptOutputText(s))}</pre></details>`).join('') + `</div>`;
         }
         if(extras){
           const extraDiv = document.createElement('div');

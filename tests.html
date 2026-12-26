@@ -241,6 +241,14 @@
           assert('Duplicate ports inside a single host merge service and version details',
             !!mergedIntraPort && mergedIntraPort.state === 'open' && mergedIntraPort.product === 'nginx' && mergedIntraPort.version === '1.24.0');
 
+          const ipv6Search = doc.getElementById('searchInput');
+          ipv6Search.value = '2001:db8::1';
+          ipv6Search.dispatchEvent(new win.Event('input'));
+          await wait(350);
+          assert('Search matches IPv6 addresses case-insensitively', api.getVisibleIps().join(',') === '2001:DB8::1');
+          doc.getElementById('clearSearch').click();
+          await wait(50);
+
           api.parseNmapXml(mergedXml, 'merged.xml');
           await wait(250);
 
@@ -279,6 +287,12 @@
           const jsonFullWhileFiltered = JSON.parse(api.buildJsonString('full'));
           assert('Full JSON export still includes all 2 hosts while filter is active',
             jsonFullWhileFiltered.hostCount === 2 && !!jsonFullWhileFiltered.ips['10.0.0.1']);
+
+          // Search should not match closed ports hidden from Host Inventory
+          searchInput.value = '23/tcp';
+          searchInput.dispatchEvent(new win.Event('input'));
+          await wait(350);
+          assert('Search ignores closed ports hidden from Host Inventory', api.getVisibleIps().length === 0, api.getVisibleIps().join(','));
 
           // Clear search
           doc.getElementById('clearSearch').click();
@@ -345,8 +359,8 @@
             const emptyHostBtn = Array.from(doc.querySelectorAll('#ipAccordion .accordion-button')).find(b => b.textContent.includes('192.0.2.20'));
             if(emptyHostBtn) emptyHostBtn.click();
             const emptyHostBody = emptyHostBtn && emptyHostBtn.closest('.accordion-item').querySelector('.accordion-body');
-            assert('Expanded 0-open-port host shows (no open ports) and extraports summary',
-              !!emptyHostBody && emptyHostBody.textContent.includes('(no open ports)') && emptyHostBody.textContent.includes('filtered'));
+            assert('Expanded 0-open-port host shows (no open ports), extraports, and hostscript <elem> output',
+              !!emptyHostBody && emptyHostBody.textContent.includes('(no open ports)') && emptyHostBody.textContent.includes('filtered') && emptyHostBody.textContent.includes('user: guest'));
           } finally {
             win.Chart = originalChart;
             api.parseNmapXml(mergedXml, 'merged.xml');
