@@ -87,6 +87,7 @@
     .list-group{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding-right:6px}
     .list-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid transparent;background:transparent;cursor:pointer;border-radius:8px}
     .list-item:hover{background:var(--layer-2)}
+    #vulnList [data-port-key].active{outline:2px solid var(--interactive);outline-offset:-2px}
     .list-item.active{outline:2px solid rgba(15,98,254,0.14);background:var(--layer-2)}
 
     .port-badge{background:var(--interactive);color:white;padding:4px 8px;font-weight:700;border-radius:4px}
@@ -1826,7 +1827,12 @@ html[data-theme="light"] a { color: var(--text-01); }
             const noteText = v.eolNotes && v.eolNotes.length ? ` (${escapeHtml(v.eolNotes.join(', '))})` : '';
             el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge medium' style='margin-left:6px'>MEDIUM</span> <span class='small-muted' style='margin-left:8px'>EOL component detected${noteText}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}</div>`;
           }
-          el.addEventListener('click', ()=> toggleFilter(v.source || 'version', v.portKey, el));
+          if(v.source === 'hostscript'){
+            el.addEventListener('click', ()=> toggleFilter(v.source, v.portKey, el));
+          } else {
+            el.dataset.portKey = v.portKey;
+            el.addEventListener('click', ()=> togglePortFilter(v.portKey));
+          }
           vulnList.appendChild(el);
         });
       } else {
@@ -1834,7 +1840,17 @@ html[data-theme="light"] a { color: var(--text-01); }
       }
     }
 
-    function renderPorts(){ 
+    function togglePortFilter(key){
+      if(!ACTIVE_PORT_KEYS.delete(key)) ACTIVE_PORT_KEYS.add(key);
+      showAllPorts = false;
+      renderPorts();
+      renderIPs();
+    }
+
+    function renderPorts(){
+      vulnList.querySelectorAll('[data-port-key]').forEach(row => {
+        row.classList.toggle('active', ACTIVE_PORT_KEYS.has(row.dataset.portKey));
+      });
       const portsTableBody = document.getElementById('portsTableBody');
       if(!portsTableBody) return;
       portsTableBody.innerHTML = ''; 
@@ -1871,13 +1887,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         tr.style.cursor = 'pointer';
         const isSelected = ACTIVE_PORT_KEYS.has(p.portKey);
         if(isSelected) tr.style.background = 'rgba(15,98,254,0.12)';
-        tr.addEventListener('click', (ev)=>{
-          if(ev.target.closest('.svc-link')) return;
-          if(ACTIVE_PORT_KEYS.has(p.portKey)) ACTIVE_PORT_KEYS.delete(p.portKey);
-          else ACTIVE_PORT_KEYS.add(p.portKey);
-          renderPorts();
-          renderIPs();
-        });
+        tr.addEventListener('click', ()=> togglePortFilter(p.portKey));
         portsTableBody.appendChild(tr);
       }); 
       // Update sort indicators
@@ -2075,10 +2085,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         if(ACTIVE_PORT_KEYS.size > 0){
           const ok = e.ports.some(p => ACTIVE_PORT_KEYS.has(p.portKey) && p.state === 'open'); if(!ok) return;
         }
-        if(ACTIVE_FILTER.type === 'port'){
-          const ok = e.ports.some(p => p.portKey === ACTIVE_FILTER.key && p.state === 'open'); if(!ok) return;
-        }
-        if(ACTIVE_FILTER.type === 'script' || ACTIVE_FILTER.type === 'version' || ACTIVE_FILTER.type === 'hostscript'){
+        if(ACTIVE_FILTER.type === 'hostscript'){
           if(!hostRisks(e).some(f => f.portKey === ACTIVE_FILTER.key && f.source === ACTIVE_FILTER.type)) return;
         }
         if(ACTIVE_FILTER.type === 'service'){
@@ -2274,7 +2281,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           pfc.style.display = 'block';
           pfc.innerHTML = Array.from(ACTIVE_PORT_KEYS).map(k => `<button class="btn-ghost" style="padding:2px 8px;font-size:11px;margin-right:4px" data-pk="${escapeHtml(k)}">${escapeHtml(k)} ✕</button>`).join('') + ` <button class="btn-ghost" style="padding:2px 8px;font-size:11px" id="clearPortFilter">Clear ports</button> <button class="btn-ghost" style="padding:2px 8px;font-size:11px" id="toggleAllPortsBtn" title="Show/hide ports that don't match the current filter">${showAllPorts ? 'Show Filtered Ports' : 'Show All Ports'}</button><span class="small-muted" style="margin-left:10px">${matchCount} host${matchCount !== 1 ? 's' : ''} shown</span>`;
           pfc.querySelectorAll('button[data-pk]').forEach(b => {
-            b.addEventListener('click', ()=>{ ACTIVE_PORT_KEYS.delete(b.getAttribute('data-pk')); if(ACTIVE_PORT_KEYS.size === 0) showAllPorts = false; renderPorts(); renderIPs(); });
+            b.addEventListener('click', ()=> togglePortFilter(b.dataset.pk));
           });
           const cpf = document.getElementById('clearPortFilter');
           if(cpf) cpf.addEventListener('click', ()=>{ ACTIVE_PORT_KEYS.clear(); showAllPorts = false; renderPorts(); renderIPs(); });
@@ -2302,7 +2309,11 @@ html[data-theme="light"] a { color: var(--text-01); }
           filterChip.style.display = 'block';
           filterChip.innerHTML = `Filter: ${escapeHtml(ACTIVE_FILTER.type)}=${escapeHtml(ACTIVE_FILTER.key)} · ${matchCount} host${matchCount !== 1 ? 's' : ''} <button class="btn-ghost" style="padding:2px 6px;font-size:11px" id="clearFilterChip">✕</button>`;
           const cb = document.getElementById('clearFilterChip');
-          if(cb) cb.addEventListener('click', ()=>{ ACTIVE_FILTER={type:null,key:null}; renderIPs(); });
+          if(cb) cb.addEventListener('click', ()=>{
+            ACTIVE_FILTER={type:null,key:null};
+            vulnList.querySelectorAll('.active:not([data-port-key])').forEach(row => row.classList.remove('active'));
+            renderIPs();
+          });
         } else {
           filterChip.style.display = 'none';
         }
@@ -2417,7 +2428,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       toast('Filter: '+type+'='+key); 
       
       // Scroll to IP inventory section when filtering by port or finding
-      if(['port','portNum','script','version','hostscript'].includes(type)) {
+      if(['portNum','hostscript'].includes(type)) {
         const ipInventoryPanel = document.getElementById('ip-inventory-panel');
         if(ipInventoryPanel) {
           setTimeout(() => {

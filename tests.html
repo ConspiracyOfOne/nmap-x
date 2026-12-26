@@ -140,8 +140,25 @@
             nseCsv.includes('"192.0.2.1","","","","","","","host","hostscript","","","smb-vuln-ms17-010","","critical"'), nseCsv);
           const scriptRow = Array.from(doc.querySelectorAll('#vulnList .list-item')).find(el => el.textContent.includes('8443'));
           if(scriptRow) scriptRow.click();
-          assert('Script-only dashboard finding filters to the host with positive evidence',
-            !!scriptRow && api.getVisibleIps().join() === '192.0.2.1');
+          assert('Port selection respects the active host filter',
+            scriptRow.classList.contains('active') && api.getVisibleIps().join() === '192.0.2.1');
+          doc.getElementById('clearFilterChip').click();
+          const openRow = port => Array.from(doc.querySelectorAll('#portsTableBody tr')).find(row => row.cells[0].textContent === port);
+          doc.getElementById('toggleHostsBtn').click();
+          const shownPorts = () => Array.from(doc.querySelectorAll('#ipAccordion .port-row .port-badge'), el => el.textContent);
+          assert('Both tables select the open port and hide unrelated ports',
+            !!openRow('8443').style.background && api.getVisibleIps().length === 2 &&
+            shownPorts().join() === '8443/tcp,8443/tcp');
+          openRow('443').click();
+          doc.getElementById('toggleHostsBtn').click();
+          assert('Selecting another port highlights its finding and shows both',
+            !!doc.querySelector('#vulnList [data-port-key="443/tcp"].active') &&
+            shownPorts().join() === '443/tcp,8443/tcp,443/tcp,8443/tcp');
+          scriptRow.click();
+          assert('Clicking again deselects only that port', !openRow('8443').style.background &&
+            !scriptRow.classList.contains('active') && !!openRow('443').style.background);
+          doc.getElementById('clearPortFilter').click();
+          assert('Clear ports resets both tables', !doc.querySelector('#vulnList .active') && !openRow('443').style.background);
 
           // 5. Test loading built-in example scan
           doc.getElementById('dockLoadExample').click();
