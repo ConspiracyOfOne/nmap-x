@@ -99,7 +99,12 @@
     .accordion-button:hover{background:var(--layer-2)}
     .accordion-button[aria-expanded="true"]{background:var(--layer-2)}
     /* Accordion body: animate height for smooth open/close */
-    .accordion-body{background:var(--layer-2);padding:0 14px;color:var(--text-02);overflow:hidden;max-height:0;transition:max-height 400ms cubic-bezier(0.4, 0, 0.2, 1), padding 400ms cubic-bezier(0.4, 0, 0.2, 1);border-radius:0 0 6px 6px}
+    .accordion-body{background:var(--layer-2);padding:0 14px;color:var(--text-02);overflow:hidden;border-radius:0 0 6px 6px}
+    .accordion-body,.port-slide{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows 400ms cubic-bezier(0.4, 0, 0.2, 1),visibility 400ms}
+    .accordion-item:has(.accordion-button[aria-expanded="true"]) .accordion-body,.port-detail.expanded .port-slide{grid-template-rows:1fr;visibility:visible}
+    .accordion-body > div,.port-slide > div{overflow:hidden;min-width:0}
+    .data-table .port-detail > td{padding:0;border:0}
+    .port-slide .port-details{margin:16px 8px 10px}
     .accordion-body .body-inner{padding:14px 0}
 
   .data-table{width:100%;border-collapse:collapse;table-layout:fixed;max-width:100%}
@@ -272,6 +277,7 @@
     .export-option-btn:focus-visible{outline:2px solid var(--interactive);outline-offset:2px}
     @media (prefers-reduced-motion: reduce){
       .count-up{animation:none}
+      .accordion-body,.port-slide{transition:none}
     }
 
   /* Cancel buttons should not switch to white text on light backgrounds */
@@ -2158,7 +2164,7 @@ html[data-theme="light"] a { color: var(--text-01); }
             const stateClass = p.state === 'open' ? 'port-state-open' : (p.state === 'filtered' ? 'port-state-filtered' : 'port-state-closed');
             const detailHtml = renderPortDetailsHtml(p);
             return `<tr class="port-row" data-port-idx="${idx}" style="cursor:pointer"><td><span class='port-badge'>${escapeHtml(p.portKey)}</span></td><td class='small-muted ${stateClass}'>${escapeHtml(p.state)}</td><td><a href='#' class='svc-link' data-svc='${escapeHtml(encodeURIComponent(p.svcKey))}'>${escapeHtml(p.svc)}</a></td><td class='small-muted'>${escapeHtml(p.product)}</td><td class='small-muted'>${escapeHtml(p.version)}</td></tr>
-            <tr class="port-detail" data-port-idx="${idx}" style="display:${expandPorts ? '' : 'none'}"><td colspan="5">${detailHtml}</td></tr>`;
+            <tr class="port-detail${expandPorts ? ' expanded' : ''}" data-port-idx="${idx}"><td colspan="5"><div class="port-slide"><div>${detailHtml}</div></div></td></tr>`;
           }).join('');
           tableWrapper.innerHTML = `<table class='data-table' role='table'><thead><tr><th>Port</th><th>State</th><th>Service</th><th>Product</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>`;
         }
@@ -2215,17 +2221,9 @@ html[data-theme="light"] a { color: var(--text-01); }
           if(!row || ev.target.closest('.svc-link')) return;
           const idx = row.getAttribute('data-port-idx');
           const detail = tableWrapper.querySelector(`.port-detail[data-port-idx="${idx}"]`);
-          if(detail) detail.style.display = detail.style.display === 'none' ? '' : 'none';
-          // Re-measure the host body so expanded script output is not clipped by max-height.
-          const bodyEl = item.querySelector('.accordion-body');
-          const innerEl = item.querySelector('.body-inner');
-          const btnEl = item.querySelector('.accordion-button');
-          if(bodyEl && innerEl && btnEl && btnEl.getAttribute('aria-expanded') === 'true'){
-            bodyEl.style.maxHeight = innerEl.scrollHeight + 24 + 'px';
-          }
-          syncToggleLabels();
+          if(detail) detail.classList.toggle('expanded');
         });
-        body.appendChild(inner);
+        body.appendChild(document.createElement('div')).appendChild(inner);
         item.appendChild(header); item.appendChild(body); ipAccordion.appendChild(item);
         item._entry = e;
         item._allOpenPorts = e.ports.filter(p => p.state === 'open');
@@ -2236,14 +2234,10 @@ html[data-theme="light"] a { color: var(--text-01); }
         toggleBtn.addEventListener('click', ()=>{
           const expanded = toggleBtn.getAttribute('aria-expanded') === 'true';
           toggleBtn.setAttribute('aria-expanded', String(!expanded));
-          if(expanded){
-            body.style.maxHeight = '0';
-          } else {
+          if(!expanded){
             buildBody(item);
             updateShownCounts();
-            body.style.maxHeight = inner.scrollHeight + 24 + 'px';
-            setTimeout(()=>{ 
-              if(toggleBtn.getAttribute('aria-expanded') === 'true') body.style.maxHeight = inner.scrollHeight + 24 + 'px';
+            setTimeout(()=>{
               const table = tableWrapper.querySelector('.data-table');
               if(table && table.scrollWidth > tableWrapper.clientWidth){
                 tableWrapper.classList.add('has-scroll');
@@ -2294,21 +2288,12 @@ html[data-theme="light"] a { color: var(--text-01); }
           if(tapBtn) tapBtn.addEventListener('click', ()=>{
             showAllPorts = !showAllPorts;
             tapBtn.textContent = showAllPorts ? 'Show Filtered Ports' : 'Show All Ports';
-            const toMeasure = [];
             document.querySelectorAll('.accordion-item').forEach(item => {
               if(item._built){
                 item._built = false;
                 item._buildBody();
-                const bodyEl = item.querySelector('.accordion-body');
-                const innerEl = item.querySelector('.body-inner');
-                const btnEl = item.querySelector('.accordion-button');
-                if(bodyEl && innerEl && btnEl && btnEl.getAttribute('aria-expanded') === 'true'){
-                  toMeasure.push({bodyEl, innerEl});
-                }
               }
             });
-            const heights = toMeasure.map(({innerEl}) => innerEl.scrollHeight + 24);
-            toMeasure.forEach(({bodyEl}, i) => { bodyEl.style.maxHeight = heights[i] + 'px'; });
             updateShownCounts();
             syncToggleLabels();
           });
@@ -3073,39 +3058,21 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     // Expand / collapse all (batched write -> read -> write to avoid layout thrashing)
     function setAllHosts(expand){
-      const toMeasure = [];
       document.querySelectorAll('#ipAccordion .accordion-item').forEach(item => {
         const btn = item.querySelector('.accordion-button');
-        const body = item.querySelector('.accordion-body');
-        const inner = item.querySelector('.body-inner');
-        if(!btn || !body || !inner) return;
-        if(expand){
-          if(typeof item._buildBody === 'function') item._buildBody();
-          btn.setAttribute('aria-expanded','true');
-          toMeasure.push({body, inner});
-        } else {
-          btn.setAttribute('aria-expanded','false');
-          body.style.maxHeight = '0';
-        }
+        if(expand && btn.getAttribute('aria-expanded') !== 'true') item._buildBody();
+        btn.setAttribute('aria-expanded', String(expand));
       });
-      if(toMeasure.length){
-        const heights = toMeasure.map(({inner}) => inner.scrollHeight + 24);
-        toMeasure.forEach(({body}, i) => { body.style.maxHeight = heights[i] + 'px'; });
-      }
-      syncToggleLabels();
     }
     function setPortDetails(item){
       item.querySelectorAll('.port-detail').forEach(d => {
-        d.style.display = expandPorts ? '' : 'none';
+        d.classList.toggle('expanded', expandPorts);
       });
     }
     function setAllPorts(expand){
       expandPorts = expand;
       const buttons = document.querySelectorAll('#ipAccordion .accordion-button[aria-expanded="true"]');
-      const items = Array.from(buttons, btn => btn.closest('.accordion-item'));
-      items.forEach(setPortDetails);
-      const heights = items.map(item => item._inner.scrollHeight + 24);
-      items.forEach((item, i) => { item.querySelector('.accordion-body').style.maxHeight = heights[i] + 'px'; });
+      buttons.forEach(btn => setPortDetails(btn.closest('.accordion-item')));
     }
     const toggleHostsBtn = document.getElementById('toggleHostsBtn');
     const togglePortsBtn = document.getElementById('togglePortsBtn');

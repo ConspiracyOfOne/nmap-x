@@ -390,13 +390,22 @@
           const expandedPortDetails = Array.from(doc.querySelectorAll('#ipAccordion .port-detail'));
           assert('Expand ports leaves closed hosts unbuilt',
             firstHostRows.length > 0 && expandedPortDetails.length === firstHostRows.length &&
-            expandedPortDetails.every(d => d.style.display !== 'none') &&
+            expandedPortDetails.every(d => d.classList.contains('expanded')) &&
             hostButtons[1].getAttribute('aria-expanded') === 'false');
           firstHostRows[0].click();
           hostButtons[1].click();
           const nextDetails = hostButtons[1].closest('.accordion-item').querySelectorAll('.port-detail');
           assert('Manual toggle leaves later hosts expanded', portsButton.textContent === 'Collapse ports' &&
-            nextDetails.length > 0 && Array.from(nextDetails).every(d => d.style.display !== 'none'));
+            nextDetails.length > 0 && Array.from(nextDetails).every(d => d.classList.contains('expanded')));
+          const slide = nextDetails[0].querySelector('.port-slide');
+          const hostStyle = win.getComputedStyle(doc.querySelector('.accordion-body'));
+          const slideStyle = win.getComputedStyle(slide);
+          assert('Ports use the host animation', slideStyle.transitionDuration === hostStyle.transitionDuration &&
+            slideStyle.transitionTimingFunction === hostStyle.transitionTimingFunction &&
+            !expandedPortDetails[0].classList.contains('expanded'));
+          portsButton.click();
+          assert('Collapse ports keeps hosts open', !doc.querySelector('.port-detail.expanded') &&
+            hostButtons[1].getAttribute('aria-expanded') === 'true');
           const firstDetailHtml = expandedPortDetails[0].innerHTML;
           assert('Port detail HTML omits blank Extra Info / OS Type rows when empty', !firstDetailHtml.includes('OS Type:</span>'));
 
