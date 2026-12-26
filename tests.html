@@ -381,20 +381,22 @@
             await wait(250);
           }
 
-          // 13. Test Expand Hosts/Ports state sync and Expand Ports from collapsed state
-          const firstHostBtn = doc.querySelector('#ipAccordion .accordion-button');
-          if(firstHostBtn) firstHostBtn.click();
-          const firstHostRows = doc.querySelectorAll('#ipAccordion .accordion-item:first-child .port-row');
-          firstHostRows.forEach(r => r.click());
-          assert('Expanding ports on only one host keeps bulk button as Expand ports while other hosts stay collapsed',
-            doc.getElementById('togglePortsBtn').textContent === 'Expand ports');
-          doc.getElementById('togglePortsBtn').click();
-          await wait(100);
-          const expandedPortDetails = Array.from(doc.querySelectorAll('#ipAccordion .port-detail')).filter(d => d.style.display !== 'none');
-          assert('Expand ports button builds and expands port details across all hosts and flips labels',
-            expandedPortDetails.length > firstHostRows.length &&
-            doc.getElementById('togglePortsBtn').textContent === 'Collapse ports' &&
-            doc.getElementById('toggleHostsBtn').textContent === 'Collapse hosts');
+          // 13. Bulk port toggles leave host visibility alone.
+          const hostButtons = doc.querySelectorAll('#ipAccordion .accordion-button');
+          const portsButton = doc.getElementById('togglePortsBtn');
+          hostButtons[0].click();
+          const firstHostRows = doc.querySelectorAll('#ipAccordion .port-row');
+          portsButton.click();
+          const expandedPortDetails = Array.from(doc.querySelectorAll('#ipAccordion .port-detail'));
+          assert('Expand ports leaves closed hosts unbuilt',
+            firstHostRows.length > 0 && expandedPortDetails.length === firstHostRows.length &&
+            expandedPortDetails.every(d => d.style.display !== 'none') &&
+            hostButtons[1].getAttribute('aria-expanded') === 'false');
+          firstHostRows[0].click();
+          hostButtons[1].click();
+          const nextDetails = hostButtons[1].closest('.accordion-item').querySelectorAll('.port-detail');
+          assert('Manual toggle leaves later hosts expanded', portsButton.textContent === 'Collapse ports' &&
+            nextDetails.length > 0 && Array.from(nextDetails).every(d => d.style.display !== 'none'));
           const firstDetailHtml = expandedPortDetails[0].innerHTML;
           assert('Port detail HTML omits blank Extra Info / OS Type rows when empty', !firstDetailHtml.includes('OS Type:</span>'));
 

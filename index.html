@@ -894,6 +894,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     let inventorySortKey = 'ip';
     let ACTIVE_PORT_KEYS = new Set();
     let showAllPorts = false;
+    let expandPorts = false;
     let showEmptyHosts = false;
     let exportScope = 'full';
     let currentRawXml = '';
@@ -1321,7 +1322,8 @@ html[data-theme="light"] a { color: var(--text-01); }
       const icon = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 13A6 6 0 118 2a6 6 0 010 12zm3-6.5v1H5v-1h6z"/></svg>';
       if(toggleClosedPorts) toggleClosedPorts.innerHTML = showClosedPorts ? icon + ' Hide Closed' : icon + ' Show Closed';
     }
-    function reset(){ 
+    function reset(){
+      expandPorts = false;
       clearTimeout(searchDebounceTimer);
       searchDebounceTimer = null;
       DATA={ips:{},ports:{},services:{},hostCount:0,hostsDown:0,downHosts:[],extraports:{},scanInfo:{},metrics:null,portNumbers:{}}; 
@@ -2137,7 +2139,10 @@ html[data-theme="light"] a { color: var(--text-01); }
       VISIBLE_IPS = filtered.slice();
 
       function buildBody(item){
-        if(item._built) return;
+        if(item._built){
+          setPortDetails(item);
+          return;
+        }
         const e = item._entry;
         const inner = item._inner;
         const tableWrapper = item._tableWrapper;
@@ -2153,7 +2158,7 @@ html[data-theme="light"] a { color: var(--text-01); }
             const stateClass = p.state === 'open' ? 'port-state-open' : (p.state === 'filtered' ? 'port-state-filtered' : 'port-state-closed');
             const detailHtml = renderPortDetailsHtml(p);
             return `<tr class="port-row" data-port-idx="${idx}" style="cursor:pointer"><td><span class='port-badge'>${escapeHtml(p.portKey)}</span></td><td class='small-muted ${stateClass}'>${escapeHtml(p.state)}</td><td><a href='#' class='svc-link' data-svc='${escapeHtml(encodeURIComponent(p.svcKey))}'>${escapeHtml(p.svc)}</a></td><td class='small-muted'>${escapeHtml(p.product)}</td><td class='small-muted'>${escapeHtml(p.version)}</td></tr>
-            <tr class="port-detail" data-port-idx="${idx}" style="display:none"><td colspan="5">${detailHtml}</td></tr>`;
+            <tr class="port-detail" data-port-idx="${idx}" style="display:${expandPorts ? '' : 'none'}"><td colspan="5">${detailHtml}</td></tr>`;
           }).join('');
           tableWrapper.innerHTML = `<table class='data-table' role='table'><thead><tr><th>Port</th><th>State</th><th>Service</th><th>Product</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>`;
         }
@@ -3089,30 +3094,18 @@ html[data-theme="light"] a { color: var(--text-01); }
       }
       syncToggleLabels();
     }
-    function setAllPorts(expand){
-      const toMeasure = [];
-      document.querySelectorAll('#ipAccordion .accordion-item').forEach(item => {
-        if(expand && typeof item._buildBody === 'function') item._buildBody();
-        item.querySelectorAll('.port-detail').forEach(d => {
-          d.style.display = expand ? '' : 'none';
-        });
-        const btn = item.querySelector('.accordion-button');
-        const body = item.querySelector('.accordion-body');
-        const inner = item.querySelector('.body-inner');
-        if(btn && body && inner){
-          if(expand && btn.getAttribute('aria-expanded') !== 'true'){
-            btn.setAttribute('aria-expanded', 'true');
-          }
-          if(btn.getAttribute('aria-expanded') === 'true'){
-            toMeasure.push({body, inner});
-          }
-        }
+    function setPortDetails(item){
+      item.querySelectorAll('.port-detail').forEach(d => {
+        d.style.display = expandPorts ? '' : 'none';
       });
-      if(toMeasure.length){
-        const heights = toMeasure.map(({inner}) => inner.scrollHeight + 24);
-        toMeasure.forEach(({body}, i) => { body.style.maxHeight = heights[i] + 'px'; });
-      }
-      syncToggleLabels();
+    }
+    function setAllPorts(expand){
+      expandPorts = expand;
+      const buttons = document.querySelectorAll('#ipAccordion .accordion-button[aria-expanded="true"]');
+      const items = Array.from(buttons, btn => btn.closest('.accordion-item'));
+      items.forEach(setPortDetails);
+      const heights = items.map(item => item._inner.scrollHeight + 24);
+      items.forEach((item, i) => { item.querySelector('.accordion-body').style.maxHeight = heights[i] + 'px'; });
     }
     const toggleHostsBtn = document.getElementById('toggleHostsBtn');
     const togglePortsBtn = document.getElementById('togglePortsBtn');
@@ -3121,13 +3114,6 @@ html[data-theme="light"] a { color: var(--text-01); }
       const items = document.querySelectorAll('#ipAccordion .accordion-item');
       if(items.length === 0) return false;
       return Array.from(items).every(it => it.querySelector('.accordion-button')?.getAttribute('aria-expanded') === 'true');
-    }
-    function allPortsExpanded(){
-      const items = Array.from(document.querySelectorAll('#ipAccordion .accordion-item'));
-      if(items.length === 0 || !items.every(it => it._built)) return false;
-      const details = document.querySelectorAll('#ipAccordion .port-detail');
-      if(details.length === 0) return false;
-      return Array.from(details).every(d => d.style.display !== 'none');
     }
     function updateShownCounts(){
       document.querySelectorAll('.accordion-item').forEach(item => {
@@ -3149,7 +3135,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         toggleHostsBtn.textContent = allHostsExpanded() ? 'Collapse hosts' : 'Expand hosts';
       }
       if(togglePortsBtn){
-        togglePortsBtn.textContent = allPortsExpanded() ? 'Collapse ports' : 'Expand ports';
+        togglePortsBtn.textContent = expandPorts ? 'Collapse ports' : 'Expand ports';
       }
     }
     if(toggleHostsBtn){
@@ -3160,7 +3146,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
     if(togglePortsBtn){
       togglePortsBtn.addEventListener('click', ()=>{
-        if(allPortsExpanded()) setAllPorts(false); else setAllPorts(true);
+        setAllPorts(!expandPorts);
         syncToggleLabels();
       });
     }
