@@ -219,14 +219,12 @@
     .mono{font-family: Consolas,monospace}
 
     /* Port detail blocks — distinct background from port row, visible in both themes */
-    .port-details{padding:10px 12px;font-size:12px;line-height:1.6;color:var(--text-02);background:rgba(255,255,255,0.05);border-top:1px solid rgba(255,255,255,0.08);border-radius:0 0 6px 6px;margin-top:6px}
-    [data-theme="light"] .port-details{background:rgba(0,0,0,0.03);border-top:1px solid rgba(0,0,0,0.06)}
-    .port-details .detail-line{margin:2px 0;padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.03)}
-    [data-theme="light"] .port-details .detail-line{border-bottom:1px solid rgba(0,0,0,0.03)}
+    .port-details{padding:10px 12px;font:13px/1.6 "Segoe UI",system-ui,sans-serif;white-space:normal;overflow-wrap:anywhere;background:var(--layer);border:1px solid var(--border);border-radius:6px}
+    .port-details .detail-line{padding:4px 0;border-bottom:1px solid var(--border)}
     .port-details .detail-line:last-child{border-bottom:none}
     .port-details .detail-label{font-weight:600;color:var(--text-01)}
     .port-details .detail-script{margin-top:10px}
-    .port-details .detail-script-output{margin:4px 0 0;white-space:pre-wrap;font-family: Consolas,monospace;font-size:11px;color:var(--text-02);background:var(--layer);padding:6px 8px;border-left:2px solid var(--border)}
+    .port-details .detail-script-output{margin:4px 0 0;white-space:pre-wrap;font-family: Consolas,monospace;font-size:13px;color:var(--text-02);background:var(--layer-2);padding:6px 8px;border-left:2px solid var(--border)}
 
     /* Action toolbar (below the banner) */
     html{scroll-padding-top:88px}
@@ -297,12 +295,8 @@
       max-width:400px;
       width:90%;
     }
-  .export-modal-content h3{margin:0 0 16px 0;font-size:16px;font-weight:600}
-  /* Clear Data modal text color per theme */
-  html[data-theme="light"] #clearConfirmModal .export-modal-content h3,
-  html[data-theme="light"] #clearConfirmModal .export-modal-content p{color:var(--text-01)}
-  html:not([data-theme="light"]) #clearConfirmModal .export-modal-content h3,
-  html:not([data-theme="light"]) #clearConfirmModal .export-modal-content p{color:#ffffff}
+    .export-modal-content,.shortcuts-modal{box-sizing:border-box;max-height:90dvh;overflow:auto;border-radius:12px;line-height:1.5}
+    .export-modal-content h3,.shortcuts-modal h3{margin:0 0 16px;font-size:18px;font-weight:600}
     .export-options{display:flex;flex-direction:column;gap:8px}
     .export-option-btn{
       font-family:inherit;
@@ -320,13 +314,8 @@
       font-size:14px;
     }
   .export-option-btn:hover{background:var(--interactive);color:#ffffff;border-color:var(--interactive)}
-  /* Ensure destructive confirm stays red and readable, not overridden by generic hover */
-  #confirmClearBtn{background:var(--support-error) !important;color:#ffffff !important;border-color:var(--support-error) !important}
-  #confirmClearBtn:hover,#confirmClearBtn:focus{background:var(--support-error) !important;color:#ffffff !important;border-color:#ba1b23 !important}
-  /* In LIGHT mode, the Clear Data option must use dark text (not white) */
-  html[data-theme="light"] #confirmClearBtn,
-  html[data-theme="light"] #confirmClearBtn:hover,
-  html[data-theme="light"] #confirmClearBtn:focus{color:var(--text-01) !important}
+  #confirmClearBtn{background:var(--support-error);color:white;border-color:transparent}
+  #confirmClearBtn:hover{background:#b91c1c}
   #confirmClearBtn svg{fill:currentColor}
     .export-option-btn svg{width:20px;height:20px}
     .export-option-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -396,8 +385,7 @@
 
     /* Keyboard Shortcuts Modal */
     .shortcuts-modal{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--layer);border:1px solid var(--border);padding:24px;max-width:500px;width:90%;z-index:10001;box-shadow:0 16px 48px rgba(0,0,0,0.7)}
-    .shortcuts-modal.active{display:block}
-    .shortcuts-modal h3{margin:0 0 16px 0}
+    .shortcuts-modal.active{display:block;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
     .shortcut-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--border)}
     .shortcut-key{background:var(--layer-2);padding:4px 8px;border:1px solid var(--border);font-family:Consolas,monospace;font-size:12px}
 
@@ -480,11 +468,11 @@
   display:flex;
   justify-content:space-between;
   align-items:center;
-  padding:18px 24px;
+  padding:16px 20px;gap:12px;flex-wrap:wrap;overflow-wrap:anywhere;
   border-bottom:1px solid var(--border);
   background:var(--layer-2);
 }
-.modal-header h2{margin:0;font-size:17px;font-weight:600;color:var(--text-01)}
+.modal-header h2{margin:0;font-size:18px;font-weight:600;color:var(--text-01)}
 .modal-close{
   background:transparent;
   border:1px solid var(--border);
@@ -498,13 +486,13 @@
 .modal-body{
   flex:1;
   overflow:auto;
-  padding:24px;
+  padding:16px;
   background:var(--bg);
 }
 .modal-body pre{
   margin:0;
-  padding:18px;
-  background:var(--layer-2);
+  padding:16px;
+  background:var(--layer);
   border:1px solid var(--border);
   border-radius:8px;
   overflow:auto;
@@ -515,14 +503,14 @@
 }
 .modal-body pre code{
   display:block;
-  white-space:pre;
+  font:inherit;white-space:pre;
 }
-#modalXml.formatted-text code{white-space:pre-wrap}
-/* Simple syntax highlighting for XML */
-.xml-tag{color:#78a9ff}
-.xml-attr{color:#42be65}
-.xml-value{color:#ee5396}
-.xml-comment{color:#8d8d8d;font-style:italic}
+#modalXml.formatted-text code{white-space:pre-wrap;overflow-wrap:anywhere}
+.xml-tag{color:#93c5fd}
+.xml-attr{color:var(--positive)}
+.xml-value{color:var(--info)}
+.xml-comment{color:var(--text-02);font-style:italic}
+[data-theme="light"] .xml-tag{color:#1e40af}
 
 a {
     text-decoration: none;
@@ -732,7 +720,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           <button type="button" class="btn-ghost" id="exportScopeFull" data-scope="full" aria-pressed="true" style="flex:1;font-size:13px;padding:8px 10px;background:var(--interactive);color:#fff;border-color:var(--interactive)">Full Scan</button>
           <button type="button" class="btn-ghost" id="exportScopeFiltered" data-scope="filtered" aria-pressed="false" style="flex:1;font-size:13px;padding:8px 10px">Active Filter</button>
         </div>
-        <div id="exportScopeHint" class="small-muted" style="font-size:12px;margin-bottom:12px"></div>
+        <div id="exportScopeHint" class="small-muted" style="margin-bottom:12px"></div>
         <div class="export-options">
           <button class="export-option-btn" id="exportModalJson">
             <svg viewBox="0 0 16 16" fill="currentColor">
@@ -791,14 +779,14 @@ html[data-theme="light"] a { color: var(--text-01); }
         </div>
       </div>
       <div class="modal-body">
-        <pre id="modalXml"><code></code></pre>
+        <pre id="modalXml" tabindex="0" aria-labelledby="modalTitle"><code></code></pre>
       </div>
     </div>
   </div>
 
   <!-- Keyboard Shortcuts Modal -->
-  <div id="shortcutsModal" class="shortcuts-modal">
-    <h3>Keyboard Shortcuts</h3>
+  <div id="shortcutsModal" class="shortcuts-modal" role="dialog" aria-modal="true" aria-labelledby="shortcutTitle">
+    <h3 id="shortcutTitle">Keyboard Shortcuts</h3>
     <div class="shortcut-item">
       <span>Search</span>
       <kbd class="shortcut-key">/</kbd>

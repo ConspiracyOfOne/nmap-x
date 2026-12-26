@@ -202,6 +202,16 @@
           const port80Risk = aggRisks.vulnPorts.find(v => v.portKey === '80/tcp');
           assert('Example scan port 80 detects 2 EOL hosts (nginx 1.18.0 + Apache 2.4.41)', port80Risk && port80Risk.eolHosts === 2, `got ${port80Risk && port80Risk.eolHosts}`);
 
+          const rawButton = doc.querySelector('.accordion-actions [aria-label="View raw"]');
+          rawButton.focus();
+          rawButton.click();
+          await wait(10);
+          assert('XML viewer keeps the complete host text keyboard accessible',
+            doc.getElementById('modalXml').tabIndex === 0 &&
+            doc.getElementById('modalXml').textContent === api.getData().ips[api.getVisibleIps()[0]].raw);
+          doc.getElementById('modalClose').click();
+          assert('Viewer returns focus to the invoking host action', doc.activeElement === rawButton);
+
           // 8. Test non-destructive XML validation on invalid upload
           api.parseNmapXml('<not-nmap><broken></not-nmap>', 'bad.xml');
           await wait(200);
