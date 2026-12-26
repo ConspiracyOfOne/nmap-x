@@ -38,14 +38,10 @@
     .app-banner{position:relative;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;background:var(--layer);border:1px solid var(--border);border-radius:8px}
     .banner-brand{display:flex;flex-direction:column;gap:4px}
     .banner-brand h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-0.02em}
-    .brand{display:flex;flex-direction:column;gap:4px;text-align:center;align-items:center}
     h1{margin:0;font-size:18px}
     .subtitle{color:var(--text-02);font-size:12.5px}
 
-    .controls{display:flex;gap:8px;align-items:center}
-    .bx--btn{border-radius:6px;transition:background 150ms ease;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit}
     input[type=file]{display:none}
-    label.file-btn{cursor:pointer;transition:background 150ms ease}
 
     /* Empty state upload button — primary action, clean/minimal */
     .btn-upload{
@@ -94,7 +90,6 @@
     .list-item.active{outline:2px solid rgba(15,98,254,0.14);background:var(--layer-2)}
 
     .port-badge{background:var(--interactive);color:white;padding:4px 8px;font-weight:700;border-radius:4px}
-    .svc-pill{background:rgba(15,98,254,0.08);color:var(--interactive);padding:4px 8px;border-radius:4px;font-size:13px}
 
     /* IP inventory (accordion) — clean/minimal */
     #ipAccordion{max-height:78vh;overflow:auto}
@@ -127,9 +122,8 @@
   .accordion-left{display:flex;align-items:center;gap:12px;flex:1}
   .accordion-right{display:flex;align-items:center;gap:8px}
   
-  /* Make Copy and View buttons EXACTLY the same size, no rounded edges */
-  .accordion-actions .btn-ghost,
-  .accordion-actions .bx--btn{
+  /* Make Copy and View buttons EXACTLY the same size */
+  .accordion-actions .btn-ghost{
     padding:8px 12px;
     font-size:13px;
     border-radius:6px;
@@ -141,15 +135,11 @@
     cursor:pointer;
     transition:background 120ms ease;
   }
-  .accordion-actions .btn-ghost:hover,
-  .accordion-actions .bx--btn:hover{
+  .accordion-actions .btn-ghost:hover{
     background:var(--layer-2);
   }
 
-  /* Slightly more breathing room between ports entries in lists */
-  .list-item{padding:10px}
-
-  /* Custom sleeker scrollbar - no rounded edges */
+  /* Custom sleeker scrollbar */
   /* WebKit */
   ::-webkit-scrollbar{height:10px;width:10px}
   ::-webkit-scrollbar-track{background:transparent}
@@ -163,30 +153,9 @@
   [data-theme="light"] ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(0,0,0,0.3),rgba(0,0,0,0.15))}
   [data-theme="light"] *{scrollbar-color: rgba(0,0,0,0.2) transparent}
 
-    /* Controls and search */
-    .search{margin-top:8px}
-    .search input{width:100%;padding:8px;border:1px solid var(--border);background:var(--layer-2);color:var(--text-01);border-radius:6px}
-    .search input:focus{outline:2px solid rgba(15,98,254,0.12);border-radius:6px}
-
-    /* Chart */
-    .chart-card{background:var(--layer-2);border:1px solid var(--border);padding:10px;margin-top:10px;}
-
     /* Buttons */
     .btn-ghost{font-family:inherit;background:transparent;border:1px solid var(--border);color:var(--text-01);padding:6px 10px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
     .btn-ghost:hover{background:var(--layer-2)}
-
-    .github-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border:1px solid var(--border);background:transparent;color:var(--text-01);cursor:pointer;text-decoration:none;border-radius:6px;min-width:40px;height:36px;transition:background 150ms ease,border-color 150ms ease}
-    .github-link svg{width:18px;height:18px;fill:currentColor}
-    .github-link:hover{background:var(--layer-2)}
-
-    /* Overflow menu for small screens */
-    .overflow-menu{position:relative;display:none}
-    .overflow-toggle{display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid var(--border);background:transparent;color:var(--text-01);cursor:pointer;border-radius:6px;transition:background 150ms ease,border-color 150ms ease}
-    .overflow-toggle:hover{background:var(--layer-2)}
-    .overflow-toggle svg{width:20px;height:20px;fill:currentColor}
-    .overflow-dropdown{display:none;position:absolute;top:calc(100% + 4px);right:0;background:var(--layer);border:1px solid var(--border);padding:8px;min-width:180px;z-index:1000;box-shadow:0 8px 24px rgba(0,0,0,0.5)}
-    .overflow-dropdown.active{display:flex;flex-direction:column;gap:6px}
-    .overflow-dropdown .bx--btn, .overflow-dropdown .github-link{width:100%;justify-content:flex-start}
 
     /* Table scroll indicator */
     .table-wrapper{position:relative;overflow:hidden}
@@ -315,55 +284,22 @@
     @media (max-width:640px){
       .dock-btn-text{display:none}
       .dock-btn{min-width:44px;padding:10px}
-      .dock-mobile-only{display:flex}
     }
     @media (min-width:641px){
       .dock-btn{padding:10px 16px}
-      .dock-mobile-only{display:none}
     }
 
-    /* Floating GitHub Icon */
-    .floating-github{
-      width:48px;
-      height:48px;
-      background:var(--interactive);
-      color:#ffffff;
-      border:1px solid var(--border);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      cursor:pointer;
-      transition:background 200ms ease;
-      text-decoration:none;
-    }
-    .floating-github:hover{
-      background:rgba(15,98,254,0.9);
-    }
-    .floating-github svg{
-      width:28px;
-      height:28px;
-      fill:currentColor;
-    }
-
-    /* === NEW ENHANCEMENTS === */
-    
     /* Loading & Empty States — clean/minimal */
     .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:72px 24px;text-align:center;min-height:420px}
     .empty-state-icon{width:64px;height:64px;margin-bottom:24px;opacity:0.45}
     .empty-state h3{margin:0 0 14px 0;font-size:20px;color:var(--text-01);font-weight:600}
     .empty-state p{margin:0 0 24px 0;color:var(--text-02);max-width:460px;line-height:1.5}
-    .skeleton{background:var(--layer-2);border-radius:4px;height:16px;animation:none}
     .loading-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(22,22,22,0.85);display:none;align-items:center;justify-content:center;z-index:10000;backdrop-filter:blur(6px)}
     .loading-overlay.active{display:flex}
     .loading-content{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
     .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--interactive);border-radius:50%;animation:spin 0.8s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
 
-    /* Theme Toggle */
-    .theme-toggle{display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--border);background:transparent;color:var(--text-01);cursor:pointer;border-radius:6px;transition:background 150ms ease,border-color 150ms ease}
-    .theme-toggle:hover{background:var(--layer-2)}
-    .theme-toggle svg{width:16px;height:16px;fill:currentColor}
-    
     /* Light mode variables */
     [data-theme="light"]{
       --bg:#f8fafc;          /* slate-50 */
@@ -377,12 +313,10 @@
     }
     
     /* Light mode specific fixes */
-    [data-theme="light"] .subtitle a,
-    [data-theme="light"] .social-links a{
+    [data-theme="light"] .subtitle a{
       color:#2563eb;
     }
-    [data-theme="light"] .subtitle a:hover,
-    [data-theme="light"] .social-links a:hover{
+    [data-theme="light"] .subtitle a:hover{
       color:#1d4ed8;
       text-decoration:underline;
     }
@@ -390,22 +324,13 @@
       color:#2563eb;
       font-weight:600;
     }
-    [data-theme="light"] .svc-pill{
-      background:#2563eb;
-      color:#ffffff;
-    }
 
     /* Port State Colors */
     .port-state-open{color:#42be65;font-weight:600}
     .port-state-filtered{color:#f1c21b;font-weight:600}
     .port-state-closed{color:#da1e28;font-weight:600}
-    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.7}}
 
-    /* Risk severity */
-    .risk-critical{color:#da1e28;font-weight:700}
-    .risk-high{color:#ff832b;font-weight:600}
-    .risk-medium{color:#f1c21b;font-weight:600}
-    .risk-low{color:#42be65;font-weight:600}
+    /* Risk severity badges */
     .risk-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;font-size:11px;font-weight:700;border-radius:4px;color:#fff}
     .risk-badge.critical{background:#da1e28}
     .risk-badge.high{background:#ff832b}
@@ -419,19 +344,10 @@
     .shortcut-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--border)}
     .shortcut-key{background:var(--layer-2);padding:4px 8px;border:1px solid var(--border);font-family:'JetBrains Mono', 'Google Sans', 'Fira Sans', 'Open Sans', sans-serif;font-size:12px}
 
-    /* Tooltips */
-    .tooltip{position:relative;cursor:help}
-    .tooltip::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.9);color:white;padding:6px 10px;font-size:12px;white-space:nowrap;border-radius:6px;opacity:0;pointer-events:none;transition:opacity 200ms ease;z-index:1000}
-    .tooltip:hover::after{opacity:1}
-
     /* File Info Banner */
     .file-info{display:none;gap:18px;align-items:center;font-size:12px;color:var(--text-02);flex-wrap:wrap}
     .file-info.active{display:flex}
     .file-info-name{font-weight:600;color:var(--text-01)}
-
-    /* Vulnerability Badge */
-    .vuln-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;background:#da1e28;color:white;font-size:11px;font-weight:700;border-radius:4px}
-    .vuln-badge svg{width:12px;height:12px;fill:currentColor}
 
     /* Count-up animation */
     @keyframes countUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
@@ -448,36 +364,20 @@
       .container{margin:18px auto;padding-top:1em;max-width:calc(100% - 36px)}
       .summary-row{grid-template-columns:repeat(2, 1fr)}
       .summary-grid{grid-template-columns:1fr}
-      .chart-card{margin-top:12px}
-      /* header maintains grid layout but smaller */
-      header{grid-template-columns:40px 1fr 40px;gap:10px;padding:12px}
-      .brand{gap:4px}
-      .logo{width:40px;height:40px}
-      .floating-github{width:40px;height:40px}
-      .floating-github svg{width:24px;height:24px}
-      .controls{margin-top:0;flex-wrap:wrap;justify-content:flex-start;gap:8px;width:100%}
-      .controls .bx--btn, .controls .github-link, .controls .btn-ghost, .controls label.file-btn{padding:6px 10px;min-width:unset;font-size:13px}
-      .overflow-menu{display:none} /* no hamburger on tablet */
-      /* make panels breathe less on smaller screens */
+      .app-banner{gap:10px;padding:12px}
       .panel{padding:10px}
       h1{font-size:16px}
       .data-table th,.data-table td{padding:8px 6px;font-size:12px}
-      .accordion-actions .btn-ghost, .accordion-actions .bx--btn{min-width:70px;padding:6px 8px}
-      /* allow table to scroll horizontally on narrow screens */
+      .accordion-actions .btn-ghost{min-width:70px;padding:6px 8px}
       .data-table{display:block;overflow:auto;white-space:nowrap}
       .modal-content{width:95vw}
     }
 
     @media (max-width:640px){
       .container{margin:12px auto;padding-top:1em;max-width:calc(100% - 24px)}
-      /* Mobile header - smaller 3-column grid */
       .summary-row{grid-template-columns:repeat(2, 1fr)}
-      header{grid-template-columns:36px 1fr 36px;gap:8px;padding:10px}
-      .brand{gap:2px}
+      .app-banner{gap:8px;padding:10px}
       .subtitle{font-size:11px}
-      .logo{width:36px;height:36px;font-size:16px}
-      .floating-github{width:36px;height:36px}
-      .floating-github svg{width:20px;height:20px}
       h1{font-size:15px}
       .panel{padding:8px;overflow-x:auto}
       .list-item{padding:8px}
@@ -487,8 +387,7 @@
       .modal-body{padding:12px}
       .modal-body pre{font-size:12px}
       .accordion-button{padding:10px}
-      .accordion-actions .btn-ghost, .accordion-actions .bx--btn{min-width:64px;padding:6px 6px;font-size:12px}
-      /* Mobile search area - make more compact */
+      .accordion-actions .btn-ghost{min-width:64px;padding:6px 6px;font-size:12px}
       #searchInput{font-size:12px;padding:6px !important}
       #copyIPs{font-size:12px;padding:6px 8px !important;white-space:nowrap}
     }
@@ -1679,79 +1578,53 @@ html[data-theme="light"] a { color: var(--text-01); }
             const hostScripts = Array.from(h.querySelectorAll('hostscript > script'));
             const macAddr = addrEls.find(a => a.getAttribute('addrtype') === 'mac');
 
-            // --- merge into an existing host entry ---
-            if(next.ips[ip]){
-              const existing = next.ips[ip];
-              const portMap = hostPortMaps.get(ip);
-              hostnames.forEach(n => { if(!existing.hostnames.includes(n)) existing.hostnames.push(n); });
-              if(!existing.mac && macAddr) existing.mac = macAddr.getAttribute('addr');
-              if(!existing.vendor && macAddr) existing.vendor = macAddr.getAttribute('vendor') || null;
-              existing.raw += '\n' + h.outerHTML;
-              const existingOsNames = new Set(existing.os.map(o => o.name));
-              osMatches.forEach(m => {
-                const name = m.getAttribute('name');
-                if(!existingOsNames.has(name)){
-                  existingOsNames.add(name);
-                  existing.os.push({
-                    name,
-                    accuracy: m.getAttribute('accuracy'),
-                    classes: Array.from(m.querySelectorAll('osclass')).map(c => ({
-                      family: c.getAttribute('osfamily'),
-                      gen: c.getAttribute('osgen'),
-                      type: c.getAttribute('type'),
-                      vendor: c.getAttribute('vendor')
-                    }))
-                  });
-                }
-              });
-              hostScripts.forEach(s => {
-                const parsedScript = {
-                  id: s.getAttribute('id'),
-                  output: s.getAttribute('output') || '',
-                  elems: Array.from(s.querySelectorAll('elem')).map(el => ({key: el.getAttribute('key'), value: el.textContent}))
-                };
-                const idx = existing.scripts.findIndex(prior => prior.id === parsedScript.id);
-                if(idx === -1) existing.scripts.push(parsedScript);
-                else if(scriptConfirmsRisk(parsedScript) && !scriptConfirmsRisk(existing.scripts[idx])) existing.scripts[idx] = parsedScript;
-              });
-              portEls.forEach(p => mergePort(existing.ports, portMap, parsePortElement(p)));
-              extraportEls.forEach(ep => mergeExtraports(existing, next, ip, ep));
-              return;
+            // Upsert host entry (single merge path for both new and repeated <host> nodes)
+            let ipEntry = next.ips[ip];
+            let portMap = hostPortMaps.get(ip);
+            if(!ipEntry){
+              next.hostCount += 1;
+              ipEntry = {
+                ip, hostnames: [], status, raw: h.outerHTML, ports: [], extraports: [], os: [], scripts: [],
+                mac: null, vendor: null
+              };
+              portMap = new Map();
+              hostPortMaps.set(ip, portMap);
+              next.ips[ip] = ipEntry;
+            } else {
+              ipEntry.raw += '\n' + h.outerHTML;
             }
-
-            // --- new host ---
-            next.hostCount += 1;
-            const ipEntry = {
-              ip, hostnames, status, raw: h.outerHTML, ports: [], extraports: [], os: [], scripts: [],
-              mac: macAddr ? macAddr.getAttribute('addr') : null,
-              vendor: macAddr ? (macAddr.getAttribute('vendor') || null) : null
-            };
-            const portMap = new Map();
-            hostPortMaps.set(ip, portMap);
-
+            hostnames.forEach(n => { if(!ipEntry.hostnames.includes(n)) ipEntry.hostnames.push(n); });
+            if(!ipEntry.mac && macAddr) ipEntry.mac = macAddr.getAttribute('addr');
+            if(!ipEntry.vendor && macAddr) ipEntry.vendor = macAddr.getAttribute('vendor') || null;
+            const existingOsNames = new Set(ipEntry.os.map(o => o.name));
             osMatches.forEach(m => {
-              ipEntry.os.push({
-                name: m.getAttribute('name'),
-                accuracy: m.getAttribute('accuracy'),
-                classes: Array.from(m.querySelectorAll('osclass')).map(c => ({
-                  family: c.getAttribute('osfamily'),
-                  gen: c.getAttribute('osgen'),
-                  type: c.getAttribute('type'),
-                  vendor: c.getAttribute('vendor')
-                }))
-              });
+              const name = m.getAttribute('name');
+              if(!existingOsNames.has(name)){
+                existingOsNames.add(name);
+                ipEntry.os.push({
+                  name,
+                  accuracy: m.getAttribute('accuracy'),
+                  classes: Array.from(m.querySelectorAll('osclass')).map(c => ({
+                    family: c.getAttribute('osfamily'),
+                    gen: c.getAttribute('osgen'),
+                    type: c.getAttribute('type'),
+                    vendor: c.getAttribute('vendor')
+                  }))
+                });
+              }
             });
-            hostScripts.forEach(s => ipEntry.scripts.push({
-              id: s.getAttribute('id'),
-              output: s.getAttribute('output') || '',
-              elems: Array.from(s.querySelectorAll('elem')).map(el => ({key: el.getAttribute('key'), value: el.textContent}))
-            }));
-
+            hostScripts.forEach(s => {
+              const parsedScript = {
+                id: s.getAttribute('id'),
+                output: s.getAttribute('output') || '',
+                elems: Array.from(s.querySelectorAll('elem')).map(el => ({key: el.getAttribute('key'), value: el.textContent}))
+              };
+              const idx = ipEntry.scripts.findIndex(prior => prior.id === parsedScript.id);
+              if(idx === -1) ipEntry.scripts.push(parsedScript);
+              else if(scriptConfirmsRisk(parsedScript) && !scriptConfirmsRisk(ipEntry.scripts[idx])) ipEntry.scripts[idx] = parsedScript;
+            });
             portEls.forEach(p => mergePort(ipEntry.ports, portMap, parsePortElement(p)));
-
             extraportEls.forEach(ep => mergeExtraports(ipEntry, next, ip, ep));
-
-            next.ips[ip] = ipEntry;
           });
 
           next.downHosts = Array.from(downHostSet);
