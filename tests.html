@@ -101,15 +101,17 @@
              tlsResult('VULNERABLE:', [{key:'state', value:'NOT VULNERABLE'}]), tlsResult('')]
             .every(result => scriptRisk(result).csvRisk === 'low'));
           assert('An explicit positive NSE state or anonymous FTP login confirms the finding',
-            [tlsResult('State: VULNERABLE'), tlsResult('', [{key:'state', value:'VULNERABLE'}]),
+            [tlsResult('State: VULNERABLE'), tlsResult('State: VULNERABLE (Exploitable)'), tlsResult('State: LIKELY VULNERABLE'),
+             tlsResult('', [{key:'state', value:'VULNERABLE'}]), tlsResult('', [{key:'state', value:'VULNERABLE (DoS)'}]),
              {id:'ftp-anon', output:'Anonymous FTP login allowed (FTP code 230)'}]
             .every(result => scriptRisk(result).hasCriticalScript) &&
             !scriptRisk({id:'ftp-anon', output:'Anonymous FTP login denied'}).hasCriticalScript);
 
-          const riskHost = (ip, ports) => '<host><address addrtype="ipv4" addr="' + ip + '"/><ports>' + ports + '</ports></host>';
+          const riskHost = (ip, ports, hostscript = '') => '<host><address addrtype="ipv4" addr="' + ip + '"/><ports>' + ports + '</ports>' + hostscript + '</host>';
           const riskPort = (num, output) => '<port protocol="tcp" portid="' + num + '"><state state="open"/><script id="ssl-heartbleed" output="' + output + '"/></port>';
+          const smbHostScript = '<hostscript><script id="smb-vuln-ms17-010" output="State: VULNERABLE (Exploitable)"><elem key="state">VULNERABLE (Exploitable)</elem></script></hostscript>';
           api.parseNmapXml('<nmaprun>' +
-            riskHost('192.0.2.1', riskPort(443, 'State: VULNERABLE') + riskPort(8443, 'Error')) +
+            riskHost('192.0.2.1', riskPort(443, 'State: VULNERABLE') + riskPort(8443, 'Error'), smbHostScript) +
             riskHost('192.0.2.1', riskPort(8443, 'VULNERABLE:')) +
             riskHost('192.0.2.2', riskPort(443, 'State: NOT VULNERABLE') + riskPort(8443, 'Error')) + '</nmaprun>', 'nse.xml');
           await wait(250);
@@ -117,6 +119,15 @@
           assert('NSE summaries count only positive hosts, including a later positive on an unmapped port',
             ['443/tcp','8443/tcp'].every(key => findings.some(f => f.portKey === key && f.source === 'script' && f.sev === 'critical' && f.hosts === 1)) &&
             findings.some(f => f.portKey === '443/tcp' && f.source === 'port' && f.sev === 'low' && f.hosts === 2));
+          assert('Host-level SMB vulnerability script is aggregated as a critical hostscript finding',
+            findings.some(f => f.source === 'hostscript' && f.portKey === 'smb-vuln-ms17-010' && f.sev === 'critical' && f.hosts === 1));
+          const hostScriptRow = Array.from(doc.querySelectorAll('#vulnList .list-item')).find(el => el.textContent.includes('HOST') && el.textContent.includes('smb-vuln-ms17-010'));
+          if(hostScriptRow) hostScriptRow.click();
+          assert('Host-level SMB dashboard finding shows HOST badge and filters to the affected host',
+            !!hostScriptRow && api.getVisibleIps().join() === '192.0.2.1');
+          const nseCsv = api.buildCsvString('full');
+          assert('CSV includes a 14-column host-level row for confirmed hostscript findings',
+            nseCsv.includes('"192.0.2.1","","","","","","","host","hostscript","","","smb-vuln-ms17-010","","critical"'), nseCsv);
           const scriptRow = Array.from(doc.querySelectorAll('#vulnList .list-item')).find(el => el.textContent.includes('8443'));
           if(scriptRow) scriptRow.click();
           assert('Script-only dashboard finding filters to the host with positive evidence',

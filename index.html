@@ -1684,17 +1684,15 @@ html[data-theme="light"] a { color: var(--text-01); }
                   });
                 }
               });
-              const existingHostScriptIds = new Set(existing.scripts.map(s => s.id));
               hostScripts.forEach(s => {
-                const id = s.getAttribute('id');
-                if(!existingHostScriptIds.has(id)){
-                  existingHostScriptIds.add(id);
-                  existing.scripts.push({
-                    id,
-                    output: s.getAttribute('output') || '',
-                    elems: Array.from(s.querySelectorAll('elem')).map(el => ({key: el.getAttribute('key'), value: el.textContent}))
-                  });
-                }
+                const parsedScript = {
+                  id: s.getAttribute('id'),
+                  output: s.getAttribute('output') || '',
+                  elems: Array.from(s.querySelectorAll('elem')).map(el => ({key: el.getAttribute('key'), value: el.textContent}))
+                };
+                const idx = existing.scripts.findIndex(prior => prior.id === parsedScript.id);
+                if(idx === -1) existing.scripts.push(parsedScript);
+                else if(scriptConfirmsRisk(parsedScript) && !scriptConfirmsRisk(existing.scripts[idx])) existing.scripts[idx] = parsedScript;
               });
               portEls.forEach(p => {
                 const parsed = parsePortElement(p);
@@ -1857,14 +1855,15 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
 
     function scriptConfirmsRisk(s){
-      if(!NSE_CRITICAL.includes(s.id)) return false;
+      if(!s || !NSE_CRITICAL.includes(s.id)) return false;
+      const positiveState = /^(?:LIKELY\s+)?VULNERABLE(?:\s*\([^)]*\))?$/i;
       const states = (s.elems || []).filter(el => el.key === 'state');
-      if(states.length) return states.some(el => /^VULNERABLE$/i.test(el.value.trim()));
+      if(states.length) return states.some(el => positiveState.test(el.value.trim()));
       const lines = (s.output || '').trim().split(/\r?\n/).map(line => line.trim());
       if(s.id === 'ftp-anon') return /^Anonymous FTP login allowed(?:\s*\(FTP code 230\))?$/i.test(lines[0]);
       const stateLines = lines.filter(line => /^State\s*:/i.test(line));
-      if(stateLines.length) return stateLines.some(line => /^State\s*:\s*VULNERABLE$/i.test(line));
-      return lines.some(line => /^VULNERABLE:?$/i.test(line));
+      if(stateLines.length) return stateLines.some(line => /^State\s*:\s*(?:LIKELY\s+)?VULNERABLE(?:\s*\([^)]*\))?$/i.test(line));
+      return lines.some(line => /^(?:LIKELY\s+)?VULNERABLE(?:\s*\([^)]*\))?:?$/i.test(line));
     }
 
     // Unified per-port heuristic risk & EOL evaluation (only open ports carry exposure risk)
@@ -1899,9 +1898,14 @@ html[data-theme="light"] a { color: var(--text-01); }
           findings.push({severity:'critical', label:'NSE Script', note:'Positive NSE script result', port:info.portNum, portKey:p.portKey, source:'script'});
         }
       });
+      (e.scripts || []).forEach(s => {
+        if(scriptConfirmsRisk(s)){
+          findings.push({severity:'critical', label:s.id, note:'Positive host NSE script result', port:null, portKey:s.id, source:'hostscript'});
+        }
+      });
       const seen = new Set();
       return findings.filter(f => {
-        const k = f.portKey + '|' + f.label;
+        const k = f.source + '|' + f.portKey + '|' + f.label;
         if(seen.has(k)) return false;
         seen.add(k);
         return true;
@@ -1952,7 +1956,12 @@ html[data-theme="light"] a { color: var(--text-01); }
           eolOnly.push({port:v.port, portKey:v.portKey, sev:v.sev, hosts:v.hosts, eolNotes});
         }
       });
-      const vulnPorts = Array.from(findings.values()).sort((a,b) => a.port - b.port);
+      const vulnPorts = Array.from(findings.values()).sort((a,b) => {
+        if(a.port == null && b.port == null) return String(a.portKey).localeCompare(String(b.portKey));
+        if(a.port == null) return -1;
+        if(b.port == null) return 1;
+        return a.port - b.port || String(a.portKey).localeCompare(String(b.portKey));
+      });
       eolOnly.sort((a,b) => a.port - b.port);
       return {vulnPorts, eolOnly};
     }
@@ -1968,7 +1977,8 @@ html[data-theme="light"] a { color: var(--text-01); }
           const el = document.createElement('div');
           el.className = 'list-item';
           el.style.background = 'rgba(218,30,40,0.05)';
-          el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge ${escapeHtml(v.sev)}' style='margin-left:6px'>${escapeHtml(v.sev.toUpperCase())}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</div>`;
+          const badgeText = v.source === 'hostscript' ? 'HOST' : v.port;
+          el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(badgeText)}</span> <span class='risk-badge ${escapeHtml(v.sev)}' style='margin-left:6px'>${escapeHtml(v.sev.toUpperCase())}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</div>`;
           el.addEventListener('click', ()=> toggleFilter(v.source, v.portKey, el));
           vulnList.appendChild(el);
         });
@@ -2232,7 +2242,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         if(ACTIVE_FILTER.type === 'port'){
           const ok = e.ports.some(p => p.portKey === ACTIVE_FILTER.key && p.state === 'open'); if(!ok) return;
         }
-        if(ACTIVE_FILTER.type === 'script' || ACTIVE_FILTER.type === 'version'){
+        if(ACTIVE_FILTER.type === 'script' || ACTIVE_FILTER.type === 'version' || ACTIVE_FILTER.type === 'hostscript'){
           if(!hostRisks(e).some(f => f.portKey === ACTIVE_FILTER.key && f.source === ACTIVE_FILTER.type)) return;
         }
         if(ACTIVE_FILTER.type === 'service'){
@@ -2548,8 +2558,8 @@ html[data-theme="light"] a { color: var(--text-01); }
       renderIPs(); 
       toast('Filter: '+type+'='+key); 
       
-      // Scroll to IP inventory section when filtering by port
-      if(['port','portNum','script','version'].includes(type)) {
+      // Scroll to IP inventory section when filtering by port or finding
+      if(['port','portNum','script','version','hostscript'].includes(type)) {
         const ipInventoryPanel = document.getElementById('ip-inventory-panel');
         if(ipInventoryPanel) {
           setTimeout(() => {
@@ -2680,6 +2690,13 @@ html[data-theme="light"] a { color: var(--text-01); }
             p.extrainfo || '', cpe, riskInfo.csvRisk
           ]);
         });
+        hostRisks(host).filter(f => f.source === 'hostscript').forEach(f => {
+          rows.push([
+            host.ip, hostname, mac, vendor, os,
+            '', '', 'host', 'hostscript', '', '',
+            f.label, '', f.severity
+          ]);
+        });
       });
       return rows.map(r => r.map(sanitizeCsvCell).join(',')).join('\n');
     }
@@ -2795,7 +2812,8 @@ html[data-theme="light"] a { color: var(--text-01); }
           if(sortedVulns.length > 0 || eolOnly.length > 0){
             sortedVulns.forEach(v => {
               const eolSuffix = v.eolHosts ? ` [${v.eolHosts} EOL: ${v.eolNotes.join('; ')}]` : '';
-              writeWrapped(`${v.sev.toUpperCase()} - Port ${v.portKey} (${v.rule.label}): ${v.rule.note} - ${v.hosts} host${v.hosts>1?'s':''}${eolSuffix}`, 14, 5);
+              const targetLabel = v.source === 'hostscript' ? 'Host' : `Port ${v.portKey}`;
+              writeWrapped(`${v.sev.toUpperCase()} - ${targetLabel} (${v.rule.label}): ${v.rule.note} - ${v.hosts} host${v.hosts>1?'s':''}${eolSuffix}`, 14, 5);
             });
             eolOnly.forEach(v => {
               writeWrapped(`MEDIUM - Port ${v.portKey} (EOL component): ${v.eolNotes.join('; ')} - ${v.hosts} host${v.hosts>1?'s':''}`, 14, 5);
@@ -2838,6 +2856,9 @@ html[data-theme="light"] a { color: var(--text-01); }
                   writeWrapped(`• ${p.portKey}  ${p.svc || '(unknown)'}${ver ? ' — ' + ver : ''}${extra}${riskTag}`, 18, 4.8);
                 });
               }
+              hostRisks(e).filter(f => f.source === 'hostscript').forEach(f => {
+                writeWrapped(`• HOST  hostscript — ${f.label} [Risk: ${f.severity.toUpperCase()}]`, 18, 4.8);
+              });
               y += 2;
             });
           }
