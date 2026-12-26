@@ -36,7 +36,13 @@
             assert('Chrome reports reduced motion in the app frame', win.matchMedia('(prefers-reduced-motion: reduce)').matches);
           }
 
-          assert('Public API NMAP_ANALYZER is exposed', !!api && typeof api.parseNmapXml === 'function' && typeof api.getData === 'function');
+          const publicMethods = [
+            'parseNmapXml','getData','getVisibleIps','getExportDataset','buildCsvString','buildJsonString',
+            'setExportScope','getExportScope','syntaxHighlightXml','buildFormattedText','isEol',
+            'evaluatePortRisk','aggregateDatasetRisks'
+          ];
+          assert('All 13 public NMAP_ANALYZER methods are available',
+            publicMethods.every(name => typeof api?.[name] === 'function'));
 
           // Exercise real picker and drop events, counting reads before parsing starts.
           const validFile = new win.File(['<nmaprun/>'], 'scan.XML');
