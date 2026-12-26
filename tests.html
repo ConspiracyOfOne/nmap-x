@@ -367,11 +367,20 @@
             await wait(250);
           }
 
-          // 13. Test Expand Ports from collapsed state builds host bodies and expands port detail rows
+          // 13. Test Expand Hosts/Ports state sync and Expand Ports from collapsed state
+          const firstHostBtn = doc.querySelector('#ipAccordion .accordion-button');
+          if(firstHostBtn) firstHostBtn.click();
+          const firstHostRows = doc.querySelectorAll('#ipAccordion .accordion-item:first-child .port-row');
+          firstHostRows.forEach(r => r.click());
+          assert('Expanding ports on only one host keeps bulk button as Expand ports while other hosts stay collapsed',
+            doc.getElementById('togglePortsBtn').textContent === 'Expand ports');
           doc.getElementById('togglePortsBtn').click();
           await wait(100);
           const expandedPortDetails = Array.from(doc.querySelectorAll('#ipAccordion .port-detail')).filter(d => d.style.display !== 'none');
-          assert('Expand ports button builds and expands port details even when hosts start collapsed', expandedPortDetails.length > 0);
+          assert('Expand ports button builds and expands port details across all hosts and flips labels',
+            expandedPortDetails.length > firstHostRows.length &&
+            doc.getElementById('togglePortsBtn').textContent === 'Collapse ports' &&
+            doc.getElementById('toggleHostsBtn').textContent === 'Collapse hosts');
           const firstDetailHtml = expandedPortDetails[0].innerHTML;
           assert('Port detail HTML omits blank Extra Info / OS Type rows when empty', !firstDetailHtml.includes('OS Type:</span>'));
 

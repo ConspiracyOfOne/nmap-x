@@ -2420,6 +2420,7 @@ html[data-theme="light"] a { color: var(--text-01); }
               }
             }, 300);
           }
+          syncToggleLabels();
         });
         copyBtn.addEventListener('click', (ev)=>{ ev.stopPropagation(); copyText(ip, 'Copied ' + ip); });
         viewBtn.addEventListener('click', (ev)=>{ ev.stopPropagation(); openRawModal(ip, e.raw); });
@@ -2440,12 +2441,13 @@ html[data-theme="light"] a { color: var(--text-01); }
           btn.style.width = '100%';
           btn.style.marginTop = '8px';
           btn.textContent = `Show more (${filtered.length - rendered} remaining)`;
-          btn.addEventListener('click', ()=>{ btn.remove(); renderBatch(rendered); });
+          btn.addEventListener('click', ()=>{ btn.remove(); renderBatch(rendered); syncToggleLabels(); });
           ipAccordion.appendChild(btn);
         }
       }
       renderBatch(0);
       updateShownCounts();
+      syncToggleLabels();
 
       // Port multi-filter chips
       const pfc = document.getElementById('portFilterChips');
@@ -2462,6 +2464,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           if(tapBtn) tapBtn.addEventListener('click', ()=>{
             showAllPorts = !showAllPorts;
             tapBtn.textContent = showAllPorts ? 'Show Filtered Ports' : 'Show All Ports';
+            const toMeasure = [];
             document.querySelectorAll('.accordion-item').forEach(item => {
               if(item._built){
                 item._built = false;
@@ -2470,11 +2473,14 @@ html[data-theme="light"] a { color: var(--text-01); }
                 const innerEl = item.querySelector('.body-inner');
                 const btnEl = item.querySelector('.accordion-button');
                 if(bodyEl && innerEl && btnEl && btnEl.getAttribute('aria-expanded') === 'true'){
-                  bodyEl.style.maxHeight = innerEl.scrollHeight + 24 + 'px';
+                  toMeasure.push({bodyEl, innerEl});
                 }
               }
             });
+            const heights = toMeasure.map(({innerEl}) => innerEl.scrollHeight + 24);
+            toMeasure.forEach(({bodyEl}, i) => { bodyEl.style.maxHeight = heights[i] + 'px'; });
             updateShownCounts();
+            syncToggleLabels();
           });
         } else {
           pfc.style.display = 'none';
@@ -3323,8 +3329,9 @@ html[data-theme="light"] a { color: var(--text-01); }
     // Inventory sort
     if(inventorySort) inventorySort.addEventListener('change', (e)=>{ inventorySortKey = e.target.value; renderIPs(); });
 
-    // Expand / collapse all
+    // Expand / collapse all (batched write -> read -> write to avoid layout thrashing)
     function setAllHosts(expand){
+      const toMeasure = [];
       document.querySelectorAll('#ipAccordion .accordion-item').forEach(item => {
         const btn = item.querySelector('.accordion-button');
         const body = item.querySelector('.accordion-body');
@@ -3333,15 +3340,20 @@ html[data-theme="light"] a { color: var(--text-01); }
         if(expand){
           if(typeof item._buildBody === 'function') item._buildBody();
           btn.setAttribute('aria-expanded','true');
-          body.style.maxHeight = inner.scrollHeight + 24 + 'px';
+          toMeasure.push({body, inner});
         } else {
           btn.setAttribute('aria-expanded','false');
           body.style.maxHeight = '0';
         }
       });
+      if(toMeasure.length){
+        const heights = toMeasure.map(({inner}) => inner.scrollHeight + 24);
+        toMeasure.forEach(({body}, i) => { body.style.maxHeight = heights[i] + 'px'; });
+      }
       syncToggleLabels();
     }
     function setAllPorts(expand){
+      const toMeasure = [];
       document.querySelectorAll('#ipAccordion .accordion-item').forEach(item => {
         if(expand && typeof item._buildBody === 'function') item._buildBody();
         item.querySelectorAll('.port-detail').forEach(d => {
@@ -3355,10 +3367,14 @@ html[data-theme="light"] a { color: var(--text-01); }
             btn.setAttribute('aria-expanded', 'true');
           }
           if(btn.getAttribute('aria-expanded') === 'true'){
-            body.style.maxHeight = inner.scrollHeight + 24 + 'px';
+            toMeasure.push({body, inner});
           }
         }
       });
+      if(toMeasure.length){
+        const heights = toMeasure.map(({inner}) => inner.scrollHeight + 24);
+        toMeasure.forEach(({body}, i) => { body.style.maxHeight = heights[i] + 'px'; });
+      }
       syncToggleLabels();
     }
     const toggleHostsBtn = document.getElementById('toggleHostsBtn');
@@ -3370,6 +3386,8 @@ html[data-theme="light"] a { color: var(--text-01); }
       return Array.from(items).every(it => it.querySelector('.accordion-button')?.getAttribute('aria-expanded') === 'true');
     }
     function allPortsExpanded(){
+      const items = Array.from(document.querySelectorAll('#ipAccordion .accordion-item'));
+      if(items.length === 0 || !items.every(it => it._built)) return false;
       const details = document.querySelectorAll('#ipAccordion .port-detail');
       if(details.length === 0) return false;
       return Array.from(details).every(d => d.style.display !== 'none');
