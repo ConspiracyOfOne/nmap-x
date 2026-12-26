@@ -261,6 +261,33 @@
             rows.length === 3 && rows[0].cells[0].textContent === '53/udp' &&
             win.getComputedStyle(rows[0]).backgroundColor !== win.getComputedStyle(rows[1]).backgroundColor &&
             win.getComputedStyle(rows[0]).backgroundColor === win.getComputedStyle(rows[2]).backgroundColor);
+          function luminance(rgb){
+            const [r,g,b] = rgb.match(/\d+/g).map(value => {
+              const c = Number(value) / 255;
+              return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126*r + 0.7152*g + 0.0722*b;
+          }
+          function contrast(text, surface){
+            const a = luminance(win.getComputedStyle(text).color);
+            const b = luminance(win.getComputedStyle(surface).backgroundColor);
+            return (Math.max(a,b) + 0.05) / (Math.min(a,b) + 0.05);
+          }
+          const badge = rows[2].querySelector('.port-badge');
+          badge.click();
+          const theme = doc.documentElement.dataset.theme;
+          for(const mode of ['dark','light']){
+            doc.documentElement.dataset.theme = mode;
+            const ratios = [contrast(badge,badge), contrast(identity,identity.closest('.accordion-header'))];
+            rows.forEach((row,i) => {
+              const surface = i === 0 ? row.closest('.accordion-body') : row;
+              ratios.push(contrast(row.cells[1], surface), contrast(row.querySelector('.svc-link'), surface));
+            });
+            assert(mode + ' host metadata, port, state and service contrast meets 4.5:1',
+              Math.min(...ratios) >= 4.5, ratios.join(', '));
+          }
+          if(theme === undefined) delete doc.documentElement.dataset.theme;
+          else doc.documentElement.dataset.theme = theme;
 
           // 9b. Test IPv6 MAC-first addressing, merged down/up deduplication, and intra-host duplicate port merge
           const edgeParseXml = `<nmaprun>

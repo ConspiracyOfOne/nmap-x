@@ -110,9 +110,9 @@
     .shown-count:not([hidden]){display:block;color:var(--host-sub);font-weight:400}
     /* Accordion body: animate height for smooth open/close */
     .accordion-body{background:#151f30;padding:0 12px;color:var(--host-sub);overflow:hidden;border-radius:0 0 8px 8px;
-      --port-alt:#1c293c;--port-chip:#203858;--port-ink:#bfdbfe;--port-open:#6ee7b7}
+      --port-alt:#1c293c;--port-chip:#203858;--port-ink:#bfdbfe;--port-open:#6ee7b7;--service-link:#93c5fd}
     [data-theme="light"] .accordion-body{background:#fff;box-shadow:inset 0 0 0 1px var(--border);
-      --port-alt:#f1f5f9;--port-chip:#e0edff;--port-ink:#173d80;--port-open:#047857}
+      --port-alt:#f1f5f9;--port-chip:#e0edff;--port-ink:#173d80;--port-open:#064e3b;--service-link:#1e40af}
     .accordion-body,.port-slide{display:grid;grid-template-rows:0fr;overflow:hidden;visibility:hidden}
     .accordion-item:has(.accordion-button[aria-expanded="true"]) .accordion-body,.port-detail.expanded .port-slide{grid-template-rows:1fr;visibility:visible}
     .accordion-body > div,.port-slide > div{overflow:hidden;min-width:0}
@@ -207,7 +207,7 @@
     #ipAccordion :is(.accordion-button,.btn-ghost,.port-row):hover{background:color-mix(in srgb,var(--host-accent) 14%,var(--host-head))}
     #ipAccordion :focus-visible{outline:2px solid var(--host-accent);outline-offset:2px}
     #ipAccordion :is(.accordion-button,.table-wrapper):focus-visible{outline-offset:-2px}
-    #ipAccordion .svc-link{color:var(--host-accent);text-decoration:underline;text-underline-offset:3px}
+    #ipAccordion .svc-link{color:var(--service-link);text-decoration:underline;text-underline-offset:3px}
     #ipAccordion :is(.small-muted,.port-details,.detail-script-output){color:var(--host-sub)}
 
     /* Small utilities */
