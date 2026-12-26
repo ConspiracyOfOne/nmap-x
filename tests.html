@@ -467,9 +467,21 @@
           // 14. Test Theme toggle works across all chart tabs (including MAC Vendors and Products)
           doc.getElementById('chartTabVendors').click();
           doc.getElementById('dockThemeToggle').click();
+          function checkScrollbar(){
+            const light = doc.documentElement.dataset.theme === 'light';
+            const box = doc.querySelector('.table-wrapper');
+            if(light){
+              assert('Light scrollbar color is unchanged', win.getComputedStyle(box).scrollbarColor.startsWith('rgba(0, 0, 0, 0.2)'));
+            } else {
+              assert('Dark page and table thumbs have higher contrast', [doc.documentElement, box].every(el =>
+                win.getComputedStyle(el, '::-webkit-scrollbar-thumb').backgroundColor === 'rgb(111, 119, 130)'));
+            }
+          }
+          checkScrollbar();
           const themeAfter1 = doc.documentElement.getAttribute('data-theme');
           doc.getElementById('chartTabProducts').click();
           doc.getElementById('dockThemeToggle').click();
+          checkScrollbar();
           const themeAfter2 = doc.documentElement.getAttribute('data-theme');
           assert('Theme toggle switches data-theme cleanly on Vendors and Products chart tabs', themeAfter1 !== themeAfter2);
 

@@ -154,6 +154,16 @@
   /* Firefox */
   *{scrollbar-width:thin;scrollbar-color: rgba(255, 255, 255, 0.06) transparent}
 
+  :root:not([data-theme="light"]),:root:not([data-theme="light"]) *{scrollbar-color:#6F7782 transparent}
+  @supports selector(::-webkit-scrollbar-thumb){
+    /* Native scrollbar properties override the thumb hover style in Chromium. */
+    :root:not([data-theme="light"]),:root:not([data-theme="light"]) *{scrollbar-width:auto;scrollbar-color:auto}
+    :root:not([data-theme="light"])::-webkit-scrollbar-thumb,
+    :root:not([data-theme="light"]) *::-webkit-scrollbar-thumb{background:#6F7782}
+    :root:not([data-theme="light"])::-webkit-scrollbar-thumb:hover,
+    :root:not([data-theme="light"]) *::-webkit-scrollbar-thumb:hover{background:#A0A8B4}
+  }
+
   /* Light mode scrollbar */
   [data-theme="light"] ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(0,0,0,0.2),rgba(0,0,0,0.1));border:2px solid rgba(0,0,0,0)}
   [data-theme="light"] ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(0,0,0,0.3),rgba(0,0,0,0.15))}
