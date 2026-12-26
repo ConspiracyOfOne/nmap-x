@@ -151,6 +151,7 @@
           const shownPorts = () => Array.from(doc.querySelectorAll('#ipAccordion .port-row .port-badge'), el => el.textContent);
           const shownCount = doc.querySelector('#ipAccordion .shown-count');
           assert('Filtered host reports the visible port count', !shownCount.hidden && shownCount.textContent === '1 shown');
+          assert('Host rows reflect the selected port filter', doc.querySelectorAll('#ipAccordion .port-row.selected').length === 2);
           assert('Both tables select the open port and hide unrelated ports',
             !!openRow('8443').style.background && api.getVisibleIps().length === 2 &&
             shownPorts().join() === '8443/tcp,8443/tcp');
@@ -472,14 +473,28 @@
             assert(label + ' reaches final height', full > 0 && panel.offsetHeight === (expand ? full : 0));
           }
           checkSlide('Host expand', hostButtons[1].closest('.accordion-item').querySelector('.accordion-body'), true);
+          const scroller = slide.closest('.table-wrapper');
+          const heading = scroller.querySelector('th');
+          scroller.style.maxHeight = '80px';
+          scroller.scrollTop = 50;
+          assert('Port headings stay visible while details scroll', scroller.scrollTop > 0 &&
+            Math.abs(heading.getBoundingClientRect().top - scroller.getBoundingClientRect().top) < 1);
+          scroller.scrollTop = 0;
+          scroller.style.maxHeight = '';
           portsButton.click();
           checkSlide('Bulk port collapse', slide, false);
           const row = nextDetails[0].previousElementSibling;
-          row.click();
+          const disclosure = row.querySelector('button.port-badge');
+          disclosure.focus({preventScroll:true});
+          disclosure.click();
+          assert('Port button supports focus and exposes expanded state',
+            doc.activeElement === disclosure && disclosure.getAttribute('aria-expanded') === 'true');
           checkSlide('Port expand', slide, true);
           row.click();
+          assert('Row collapse updates port button', disclosure.getAttribute('aria-expanded') === 'false');
           checkSlide('Port collapse', slide, false);
           portsButton.click();
+          assert('Bulk expansion updates port button', disclosure.getAttribute('aria-expanded') === 'true');
           checkSlide('Bulk port expand', slide, true);
           portsButton.click();
           assert('Collapse ports keeps hosts open', !doc.querySelector('.port-detail.expanded') &&

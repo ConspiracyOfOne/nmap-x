@@ -124,8 +124,6 @@
   /* Left align everything in the table and use muted header color */
   .data-table th,.data-table td{padding:10px 8px;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:13px;color:var(--text-02);text-align:left;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .data-table thead th{color:var(--text-02);background:var(--layer);font-weight:600;font-size:11.5px;position:sticky;top:0;z-index:11;border-bottom:2px solid var(--border);box-shadow:0 2px 4px rgba(0,0,0,0.15)}
-  .data-table tbody tr.port-row:hover{background:rgba(255,255,255,0.04)}
-  [data-theme="light"] .data-table tbody tr.port-row:hover{background:rgba(0,0,0,0.03)}
   .data-table tbody tr.port-detail:hover{background:transparent}
   .data-table td .port-badge{margin-right:10px;display:inline-block}
   /* Fixed column widths for consistency */
@@ -190,7 +188,7 @@
     .btn-ghost:hover{background:var(--layer-2)}
 
     /* Host port tables */
-    .table-wrapper{overflow:auto}
+    .table-wrapper{overflow:auto;max-height:56vh;scroll-padding-top:44px}
     .table-wrapper .data-table{display:table;min-width:620px;border-collapse:separate;border-spacing:0}
     .table-wrapper thead th{background:var(--host-idle);color:var(--host-sub);box-shadow:none}
     .table-wrapper .data-table th:first-child{width:128px}
@@ -201,6 +199,14 @@
     .table-wrapper td.port-state-open{color:var(--port-open)}
     .table-wrapper .port-state-open::before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin:0 6px 2px 0}
     .table-wrapper .port-row .port-badge{margin:0;color:var(--port-ink);background:var(--port-chip);font:600 13px/1.35 Consolas,monospace}
+    .port-row .port-badge{border:0;cursor:pointer}
+    .port-row .port-badge::before{content:"";display:inline-block;border:solid currentColor;border-width:0 1.5px 1.5px 0;width:5px;height:5px;margin:0 7px 2px 0;transform:rotate(-45deg)}
+    .port-row .port-badge[aria-expanded="true"]::before{transform:rotate(45deg)}
+    .port-row.selected td:first-child{box-shadow:inset 3px 0 var(--host-accent)}
+    #ipAccordion .port-row:has([aria-expanded="true"]){background:var(--host-head)}
+    #ipAccordion :is(.accordion-button,.btn-ghost,.port-row):hover{background:color-mix(in srgb,var(--host-accent) 14%,var(--host-head))}
+    #ipAccordion :focus-visible{outline:2px solid var(--host-accent);outline-offset:2px}
+    #ipAccordion :is(.accordion-button,.table-wrapper):focus-visible{outline-offset:-2px}
     #ipAccordion .svc-link{color:var(--host-accent);text-decoration:underline;text-underline-offset:3px}
     #ipAccordion :is(.small-muted,.port-details,.detail-script-output){color:var(--host-sub)}
 
@@ -2199,7 +2205,11 @@ html[data-theme="light"] a { color: var(--text-01); }
           const rows = ports.map((p, idx) => {
             const stateClass = p.state === 'open' ? 'port-state-open' : (p.state === 'filtered' ? 'port-state-filtered' : 'port-state-closed');
             const detailHtml = renderPortDetailsHtml(p);
-            return `<tr class="port-row" data-port-idx="${idx}" style="cursor:pointer"><td><span class='port-badge'>${escapeHtml(p.portKey)}</span></td><td class='${stateClass}'>${escapeHtml(p.state)}</td><td><a href='#' class='svc-link' data-svc='${escapeHtml(encodeURIComponent(p.svcKey))}'>${escapeHtml(p.svc)}</a></td><td>${escapeHtml(p.product)}</td><td>${escapeHtml(p.version)}</td></tr>
+            return `<tr class="port-row${ACTIVE_PORT_KEYS.has(p.portKey) ? ' selected' : ''}" data-port-idx="${idx}" style="cursor:pointer">
+              <td><button type="button" class="port-badge" aria-expanded="${expandPorts}">${escapeHtml(p.portKey)}</button></td>
+              <td class="${stateClass}">${escapeHtml(p.state)}</td>
+              <td><a href="#" class="svc-link" data-svc="${escapeHtml(encodeURIComponent(p.svcKey))}">${escapeHtml(p.svc)}</a></td>
+              <td>${escapeHtml(p.product)}</td><td>${escapeHtml(p.version)}</td></tr>
             <tr class="port-detail${expandPorts ? ' expanded' : ''}" data-port-idx="${idx}"><td colspan="5"><div class="port-slide"><div>${detailHtml}</div></div></td></tr>`;
           }).join('');
           tableWrapper.innerHTML = `<table class='data-table' role='table'><thead><tr><th>Port</th><th>State</th><th>Service</th><th>Product</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -2260,7 +2270,8 @@ html[data-theme="light"] a { color: var(--text-01); }
           const idx = row.getAttribute('data-port-idx');
           const detail = tableWrapper.querySelector(`.port-detail[data-port-idx="${idx}"]`);
           if(detail){
-            const expand = detail.classList.toggle('expanded');
+            const expand = !detail.classList.contains('expanded');
+            setPortExpanded(detail, expand);
             slidePanels([detail.querySelector('.port-slide')], expand);
           }
         });
@@ -3122,10 +3133,14 @@ html[data-theme="light"] a { color: var(--text-01); }
       });
       slidePanels(panels, expand);
     }
+    function setPortExpanded(detail, expand){
+      detail.classList.toggle('expanded', expand);
+      detail.previousElementSibling.querySelector('.port-badge').setAttribute('aria-expanded', String(expand));
+    }
     function setPortDetails(item, panels){
       item.querySelectorAll('.port-detail').forEach(d => {
         if(d.classList.contains('expanded') === expandPorts) return;
-        d.classList.toggle('expanded', expandPorts);
+        setPortExpanded(d, expandPorts);
         if(panels) panels.push(d.querySelector('.port-slide'));
       });
     }
