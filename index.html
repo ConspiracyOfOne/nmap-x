@@ -2091,8 +2091,8 @@ html[data-theme="light"] a { color: var(--text-01); }
           const ok = e.ports.some(p => p.product === ACTIVE_FILTER.key && p.state === 'open'); if(!ok) return;
         }
 
-        // Hide hosts with zero open ports unless user opted in
-        if(!showEmptyHosts && !e.ports.some(p => p.state === 'open')) return;
+        // Hide hosts with zero open ports unless user opted in or is filtering by a hostscript finding
+        if(!showEmptyHosts && ACTIVE_FILTER.type !== 'hostscript' && !e.ports.some(p => p.state === 'open')) return;
 
         // Enhanced search across all fields (open ports only to match inventory display)
         if(q){
