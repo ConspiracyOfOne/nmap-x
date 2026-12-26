@@ -164,7 +164,7 @@
     min-width:90px;
     text-align:center;
     cursor:pointer;
-    transition:background 120ms ease;
+    transition:background 150ms ease;
   }
   .accordion-actions .btn-ghost:hover{
     background:var(--layer-2);
@@ -323,8 +323,14 @@
   #confirmClearBtn svg{fill:currentColor}
     .export-option-btn svg{width:20px;height:20px}
     .export-option-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-    @media (prefers-reduced-motion: reduce){
-      .count-up{animation:none}
+    @keyframes showDialog{from{opacity:0}to{opacity:1}}
+    @media (prefers-reduced-motion:no-preference){
+      .count-up{animation:countUp 180ms ease-out}
+      [role="dialog"].active{animation:showDialog 150ms ease-out}
+      .btn-ghost,.accordion-button,.port-row,.list-item{transition:background-color 150ms ease}
+    }
+    @media (prefers-reduced-motion:reduce){
+      *,*::before,*::after{transition:none!important;animation:none!important}
     }
 
   /* Cancel buttons should not switch to white text on light backgrounds */
@@ -397,7 +403,6 @@
 
     /* Count-up animation */
     @keyframes countUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-    .count-up{animation:countUp 0.4s ease-out}
 
     /* Focus indicators */
     *:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -1042,7 +1047,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       return null;
     }
   // Helpers
-  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const escapeHtml = s => String(s||'').replace(/[&<>"']/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]);
 
   function formatServiceAttrs(p){
@@ -1194,13 +1199,13 @@ html[data-theme="light"] a { color: var(--text-01); }
 
     // Count-up animation
     function animateCount(element, target){
-      if(prefersReducedMotion){
+      if(reducedMotion.matches){
         element.textContent = target;
         return;
       }
       element.classList.add('count-up');
       element.textContent = target;
-      setTimeout(()=> element.classList.remove('count-up'), 400);
+      setTimeout(()=> element.classList.remove('count-up'), 180);
     }
 
     // Theme handling (guarded against restricted localStorage environments)
@@ -1965,7 +1970,7 @@ html[data-theme="light"] a { color: var(--text-01); }
           indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
-          animation: { duration: prefersReducedMotion ? 0 : 600 },
+          animation: { duration: reducedMotion.matches ? 0 : 180 },
           plugins: {
             legend: { display: false },
             tooltip: {
@@ -2015,7 +2020,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: { duration: prefersReducedMotion ? 0 : 600 },
+          animation: { duration: reducedMotion.matches ? 0 : 180 },
           plugins: {
             legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12, padding: 14, font: { size: 13 } } },
             tooltip: {
@@ -2476,7 +2481,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         const ipInventoryPanel = document.getElementById('ip-inventory-panel');
         if(ipInventoryPanel) {
           setTimeout(() => {
-            ipInventoryPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            ipInventoryPanel.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start' });
           }, 100);
         }
       }
@@ -3107,6 +3112,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     if(inventorySort) inventorySort.addEventListener('change', (e)=>{ inventorySortKey = e.target.value; renderIPs(); });
 
     function slidePanels(panels, expand){
+      if(reducedMotion.matches) return;
       // Fractional rows follow the content as nested port panels change height.
       panels.forEach(panel => {
         const running = panel.getAnimations()[0];
@@ -3117,7 +3123,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         panel.animate([
           {gridTemplateRows: expand ? '0fr' : '1fr', visibility: 'visible'},
           {gridTemplateRows: expand ? '1fr' : '0fr', visibility: 'visible'}
-        ], {duration: 400, easing: 'cubic-bezier(0.4, 0, 0.2, 1)'});
+        ], {duration: 180, easing: 'cubic-bezier(0.4, 0, 0.2, 1)'});
       });
     }
 

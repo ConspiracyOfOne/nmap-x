@@ -486,20 +486,27 @@
           const firstHostRows = doc.querySelectorAll('#ipAccordion .port-row');
           const firstBody = hostButtons[0].closest('.accordion-item').querySelector('.accordion-body');
           const opening = firstBody.getAnimations()[0];
-          opening.pause();
-          opening.currentTime = 200;
-          const initialHeight = firstBody.firstElementChild.scrollHeight;
-          portsButton.click();
-          const portSlides = firstBody.getAnimations({subtree: true}).filter(a => a.effect.target.matches('.port-slide'));
-          portSlides.forEach(a => { a.pause(); a.currentTime = 200; });
-          opening.currentTime = 399;
-          const beforeFinish = firstBody.offsetHeight;
-          opening.finish();
-          const afterFinish = firstBody.offsetHeight;
-          assert('Host height stays continuous with overlapping port slides',
-            portSlides.length > 0 && afterFinish > initialHeight && Math.abs(afterFinish - beforeFinish) <= 1,
-            beforeFinish + ' -> ' + afterFinish);
-          portSlides.forEach(a => a.finish());
+          const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if(reduced){
+            portsButton.click();
+            assert('Reduced motion opens hosts and ports immediately',
+              !opening && !firstBody.getAnimations({subtree:true}).length && firstBody.offsetHeight > 0);
+          } else {
+            opening.pause();
+            opening.currentTime = 90;
+            const initialHeight = firstBody.firstElementChild.scrollHeight;
+            portsButton.click();
+            const portSlides = firstBody.getAnimations({subtree: true}).filter(a => a.effect.target.matches('.port-slide'));
+            portSlides.forEach(a => { a.pause(); a.currentTime = 90; });
+            opening.currentTime = 179;
+            const beforeFinish = firstBody.offsetHeight;
+            opening.finish();
+            const afterFinish = firstBody.offsetHeight;
+            assert('Host height stays continuous with overlapping port slides',
+              portSlides.length > 0 && afterFinish > initialHeight && Math.abs(afterFinish - beforeFinish) <= 1,
+              beforeFinish + ' -> ' + afterFinish);
+            portSlides.forEach(a => a.finish());
+          }
           const expandedPortDetails = Array.from(doc.querySelectorAll('#ipAccordion .port-detail'));
           assert('Expand ports leaves closed hosts unbuilt',
             firstHostRows.length > 0 && expandedPortDetails.length === firstHostRows.length &&
@@ -514,15 +521,17 @@
           function checkSlide(label, panel, expand){
             const animation = panel.getAnimations()[0];
             const full = panel.firstElementChild.scrollHeight;
-            if(animation){
+            if(reduced){
+              assert(label + ' skips animation with reduced motion', !animation);
+            } else if(animation){
               animation.pause();
-              animation.currentTime = 200;
+              animation.currentTime = 90;
               const mid = panel.getBoundingClientRect().height;
-              assert(label + ' moves at 200 ms', animation.effect.getTiming().duration === 400 &&
+              assert(label + ' moves at 90 ms', animation.effect.getTiming().duration === 180 &&
                 mid > 0 && mid < full && win.getComputedStyle(panel).visibility === 'visible', mid + '/' + full);
               animation.finish();
             } else {
-              assert(label + ' starts even with reduced motion', false);
+              assert(label + ' starts animation', false);
             }
             assert(label + ' reaches final height', full > 0 && panel.offsetHeight === (expand ? full : 0));
           }
