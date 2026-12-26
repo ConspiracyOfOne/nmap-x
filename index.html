@@ -788,6 +788,7 @@ html[data-theme="light"] a { color: var(--text-01); }
         <div id="filterChip" class="small-muted" style="margin-bottom:8px;display:none"></div>
         <div id="portFilterChips" style="margin-bottom:8px;display:none"></div>
         <div id="searchResults" class="small-muted" style="margin-bottom:8px;display:none"></div>
+        <div id="emptyHostsNotice" class="small-muted" style="margin-bottom:8px;display:none"></div>
         <div id="ipAccordion" class="accordion"></div>
       </section>
     </div>
@@ -1017,6 +1018,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     let inventorySortKey = 'ip';
     let ACTIVE_PORT_KEYS = new Set();
     let showAllPorts = false;
+    let showEmptyHosts = false;
     let exportScope = 'full';
     let currentRawXml = '';
     // ============================================================================
@@ -1473,10 +1475,13 @@ html[data-theme="light"] a { color: var(--text-01); }
       inventorySortKey='ip';
       if(inventorySort) inventorySort.value='ip';
       showAllPorts=false;
+      showEmptyHosts=false;
       showClosedPorts=false;
       syncClosedPortsLabel();
       if(searchInput) searchInput.value = '';
       if(searchResults) searchResults.style.display = 'none';
+      const emptyHostsNotice = document.getElementById('emptyHostsNotice');
+      if(emptyHostsNotice){ emptyHostsNotice.style.display = 'none'; emptyHostsNotice.innerHTML = ''; }
       if(clearSearch) clearSearch.style.display = 'none';
       if(activeChart){ activeChart.destroy(); activeChart=null; }
       const portsTableBody = document.getElementById('portsTableBody');
@@ -2186,6 +2191,7 @@ html[data-theme="light"] a { color: var(--text-01); }
     function renderVendorsChart(){
       const counts = {};
       Object.values(DATA.ips||{}).forEach(e => {
+        if(!showEmptyHosts && !(e.ports || []).some(p => p.state === 'open')) return;
         const v = e.vendor || 'Unknown';
         counts[v] = (counts[v]||0) + 1;
       });
@@ -2259,8 +2265,8 @@ html[data-theme="light"] a { color: var(--text-01); }
           const ok = e.ports.some(p => p.product === ACTIVE_FILTER.key && p.state === 'open'); if(!ok) return;
         }
 
-        // Hide hosts with zero open ports
-        if(!e.ports.some(p => p.state === 'open')) return;
+        // Hide hosts with zero open ports unless user opted in
+        if(!showEmptyHosts && !e.ports.some(p => p.state === 'open')) return;
 
         // Enhanced search across all fields
         if(q){
@@ -2303,13 +2309,17 @@ html[data-theme="light"] a { color: var(--text-01); }
         const ports = ACTIVE_PORT_KEYS.size > 0 && !showAllPorts
           ? allOpenPorts.filter(p => ACTIVE_PORT_KEYS.has(p.portKey))
           : allOpenPorts;
-        const rows = ports.map((p, idx) => {
-          const stateClass = p.state === 'open' ? 'port-state-open' : (p.state === 'filtered' ? 'port-state-filtered' : 'port-state-closed');
-          const detailHtml = renderPortDetailsHtml(p);
-          return `<tr class="port-row" data-port-idx="${idx}" style="cursor:pointer"><td><span class='port-badge'>${escapeHtml(p.portKey)}</span></td><td class='small-muted ${stateClass}'>${escapeHtml(p.state)}</td><td><a href='#' class='svc-link' data-svc='${escapeHtml(encodeURIComponent(p.svcKey))}'>${escapeHtml(p.svc)}</a></td><td class='small-muted'>${escapeHtml(p.product)}</td><td class='small-muted'>${escapeHtml(p.version)}</td></tr>
-          <tr class="port-detail" data-port-idx="${idx}" style="display:none"><td colspan="5">${detailHtml}</td></tr>`;
-        }).join('');
-        tableWrapper.innerHTML = `<table class='data-table' role='table'><thead><tr><th>Port</th><th>State</th><th>Service</th><th>Product</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>`;
+        if(ports.length === 0){
+          tableWrapper.innerHTML = `<div class="small-muted">(no open ports)</div>`;
+        } else {
+          const rows = ports.map((p, idx) => {
+            const stateClass = p.state === 'open' ? 'port-state-open' : (p.state === 'filtered' ? 'port-state-filtered' : 'port-state-closed');
+            const detailHtml = renderPortDetailsHtml(p);
+            return `<tr class="port-row" data-port-idx="${idx}" style="cursor:pointer"><td><span class='port-badge'>${escapeHtml(p.portKey)}</span></td><td class='small-muted ${stateClass}'>${escapeHtml(p.state)}</td><td><a href='#' class='svc-link' data-svc='${escapeHtml(encodeURIComponent(p.svcKey))}'>${escapeHtml(p.svc)}</a></td><td class='small-muted'>${escapeHtml(p.product)}</td><td class='small-muted'>${escapeHtml(p.version)}</td></tr>
+            <tr class="port-detail" data-port-idx="${idx}" style="display:none"><td colspan="5">${detailHtml}</td></tr>`;
+          }).join('');
+          tableWrapper.innerHTML = `<table class='data-table' role='table'><thead><tr><th>Port</th><th>State</th><th>Service</th><th>Product</th><th>Version</th></tr></thead><tbody>${rows}</tbody></table>`;
+        }
         inner.appendChild(tableWrapper);
         let extras = '';
         if(e.extraports && e.extraports.length){
@@ -2484,6 +2494,28 @@ html[data-theme="light"] a { color: var(--text-01); }
           clearSearch.style.display = 'none';
         }
       }
+
+      // Notice & toggle for up hosts with 0 open ports
+      const emptyHostsNotice = document.getElementById('emptyHostsNotice');
+      if(emptyHostsNotice){
+        const zeroOpenCount = allKeys.filter(ip => !DATA.ips[ip].ports.some(p => p.state === 'open')).length;
+        if(zeroOpenCount > 0){
+          emptyHostsNotice.style.display = 'block';
+          const noun = `host${zeroOpenCount === 1 ? '' : 's'}`;
+          emptyHostsNotice.innerHTML = showEmptyHosts
+            ? `Showing ${zeroOpenCount} up ${noun} with 0 open ports <button type="button" class="btn-ghost" id="toggleEmptyHostsBtn" style="padding:2px 8px;font-size:11px;margin-left:6px">Hide 0-open-port hosts</button>`
+            : `${zeroOpenCount} up ${noun} with 0 open ports hidden <button type="button" class="btn-ghost" id="toggleEmptyHostsBtn" style="padding:2px 8px;font-size:11px;margin-left:6px">Show ${zeroOpenCount} ${noun} with 0 open ports</button>`;
+          const btn = document.getElementById('toggleEmptyHostsBtn');
+          if(btn) btn.addEventListener('click', ()=>{
+            showEmptyHosts = !showEmptyHosts;
+            renderIPs();
+            if(chartTab === 'vendors') renderServices();
+          });
+        } else {
+          emptyHostsNotice.style.display = 'none';
+          emptyHostsNotice.innerHTML = '';
+        }
+      }
     }
 
     // Clipboard with fallback for file://, insecure contexts and permission denials
@@ -2588,7 +2620,7 @@ html[data-theme="light"] a { color: var(--text-01); }
       if(ACTIVE_FILTER.type) parts.push(`${ACTIVE_FILTER.type}=${ACTIVE_FILTER.key}`);
       const q = (searchInput && searchInput.value || '').trim();
       if(q) parts.push(`search="${q}"`);
-      return parts.length ? parts.join(' | ') : 'All visible hosts with open ports';
+      return parts.length ? parts.join(' | ') : (showEmptyHosts ? 'All visible up hosts' : 'All visible hosts with open ports');
     }
 
     function setExportScope(scope){

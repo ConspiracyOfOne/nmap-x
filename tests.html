@@ -320,6 +320,33 @@
             assert('Top 10 Open Ports chart excludes closed and filtered-only ports',
               serviceChart.data.labels.join(',') === '80,8080,22' || (serviceChart.data.labels.includes('80') && serviceChart.data.labels.includes('22') && !serviceChart.data.labels.includes('25')),
               serviceChart.data.labels.join(','));
+
+            // Zero-open-port up host: hidden by default from Host Inventory and MAC Vendors, revealed in sync by toggle
+            const zeroOpenXml = `<nmaprun>
+              <host><status state="up"/><address addr="192.0.2.10" addrtype="ipv4"/><address addr="AA:00:00:00:00:01" addrtype="mac" vendor="OpenCo"/><ports>
+                <port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port>
+              </ports></host>
+              <host><status state="up"/><address addr="192.0.2.20" addrtype="ipv4"/><address addr="AA:00:00:00:00:02" addrtype="mac" vendor="FilteredCo"/><ports>
+                <extraports state="filtered" count="1000"/>
+              </ports><hostscript><script id="nbstat"><elem key="user">guest</elem></script></hostscript></host>
+            </nmaprun>`;
+            api.parseNmapXml(zeroOpenXml, 'zero-open.xml');
+            await wait(250);
+            doc.getElementById('chartTabVendors').click();
+            assert('Zero-open-port up host is hidden by default from Host Inventory and MAC Vendors chart',
+              api.getVisibleIps().join(',') === '192.0.2.10' && serviceChart.data.labels.join(',') === 'OpenCo',
+              `ips=${api.getVisibleIps().join(',')} vendors=${serviceChart.data.labels.join(',')}`);
+            const toggleEmptyBtn = doc.getElementById('toggleEmptyHostsBtn');
+            if(toggleEmptyBtn) toggleEmptyBtn.click();
+            assert('Toggling 0-open-port hosts reveals them in Host Inventory, filtered export, and MAC Vendors chart',
+              !!toggleEmptyBtn && api.getVisibleIps().join(',') === '192.0.2.10,192.0.2.20' &&
+              JSON.parse(api.buildJsonString('filtered')).hostCount === 2 &&
+              serviceChart.data.labels.includes('FilteredCo'));
+            const emptyHostBtn = Array.from(doc.querySelectorAll('#ipAccordion .accordion-button')).find(b => b.textContent.includes('192.0.2.20'));
+            if(emptyHostBtn) emptyHostBtn.click();
+            const emptyHostBody = emptyHostBtn && emptyHostBtn.closest('.accordion-item').querySelector('.accordion-body');
+            assert('Expanded 0-open-port host shows (no open ports) and extraports summary',
+              !!emptyHostBody && emptyHostBody.textContent.includes('(no open ports)') && emptyHostBody.textContent.includes('filtered'));
           } finally {
             win.Chart = originalChart;
             api.parseNmapXml(mergedXml, 'merged.xml');
