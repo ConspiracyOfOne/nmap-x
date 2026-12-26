@@ -1811,22 +1811,22 @@ html[data-theme="light"] a { color: var(--text-01); }
       if(vulnPorts.length > 0 || eolOnly.length > 0){
         vulnSection.style.display = 'block';
         vulnList.innerHTML = '';
-        vulnPorts.forEach(v => {
+        const findings = vulnPorts.concat(eolOnly);
+        findings.sort((a,b) => SEVERITY_WEIGHT[b.sev] - SEVERITY_WEIGHT[a.sev] ||
+          b.hosts - a.hosts || a.port - b.port || a.portKey.localeCompare(b.portKey));
+        findings.forEach(v => {
           const el = document.createElement('div');
           el.className = 'list-item';
-          el.style.background = 'rgba(218,30,40,0.05)';
-          const badgeText = v.source === 'hostscript' ? 'HOST' : v.port;
-          el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(badgeText)}</span> <span class='risk-badge ${escapeHtml(v.sev)}' style='margin-left:6px'>${escapeHtml(v.sev.toUpperCase())}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</div>`;
-          el.addEventListener('click', ()=> toggleFilter(v.source, v.portKey, el));
-          vulnList.appendChild(el);
-        });
-        eolOnly.forEach(v => {
-          const el = document.createElement('div');
-          el.className = 'list-item';
-          el.style.background = 'rgba(241,194,27,0.05)';
-          const noteText = v.eolNotes && v.eolNotes.length ? ` (${escapeHtml(v.eolNotes.join(', '))})` : '';
-          el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge medium' style='margin-left:6px'>MEDIUM</span> <span class='small-muted' style='margin-left:8px'>EOL component detected${noteText}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}</div>`;
-          el.addEventListener('click', ()=> toggleFilter('version', v.portKey, el));
+          if(v.rule){
+            el.style.background = 'rgba(218,30,40,0.05)';
+            const badgeText = v.source === 'hostscript' ? 'HOST' : v.port;
+            el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(badgeText)}</span> <span class='risk-badge ${escapeHtml(v.sev)}' style='margin-left:6px'>${escapeHtml(v.sev.toUpperCase())}</span> <span style='margin-left:6px;font-weight:600'>${escapeHtml(v.rule.label)}</span><span class='small-muted' style='margin-left:8px'> - ${escapeHtml(v.rule.note)}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}${v.eolHosts?` · ${v.eolHosts} EOL`:''}</div>`;
+          } else {
+            el.style.background = 'rgba(241,194,27,0.05)';
+            const noteText = v.eolNotes && v.eolNotes.length ? ` (${escapeHtml(v.eolNotes.join(', '))})` : '';
+            el.innerHTML = `<div><span class='port-badge' style='margin-left:6px'>${escapeHtml(v.port)}</span> <span class='risk-badge medium' style='margin-left:6px'>MEDIUM</span> <span class='small-muted' style='margin-left:8px'>EOL component detected${noteText}</span></div><div class='small-muted'>${v.hosts} host${v.hosts>1?'s':''}</div>`;
+          }
+          el.addEventListener('click', ()=> toggleFilter(v.source || 'version', v.portKey, el));
           vulnList.appendChild(el);
         });
       } else {

@@ -162,6 +162,10 @@
           assert('Closed port toggle names what it hides', closedButton.textContent.trim() === 'Hide Closed Ports');
           closedButton.click();
           assert('Closed port toggle names what it shows', closedButton.textContent.trim() === 'Show Closed Ports');
+          const order = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
+          const ranks = Array.from(doc.querySelectorAll('#vulnList .risk-badge'), badge => order.indexOf(badge.textContent));
+          assert('Findings are ordered by severity including EOL', new Set(ranks).size > 1 &&
+            ranks.every((rank, i) => !i || rank >= ranks[i-1]));
           const vulnBadges = doc.querySelectorAll('#vulnList .risk-badge');
           assert('Severity badges are rendered in Potentially Risky Ports list', vulnBadges.length > 0, `count=${vulnBadges.length}`);
           const hostBadges = doc.querySelectorAll('#ipAccordion .accordion-button .risk-badge');
