@@ -978,7 +978,6 @@ html[data-theme="light"] a { color: var(--text-01); }
       const pLower = String(product).toLowerCase();
       const vLower = String(version).toLowerCase();
       const rule = EOL_RULES.find(r => {
-        if(r.exclude && pLower.includes(r.exclude)) return false;
         if(r.excludeVersion && vLower.includes(r.excludeVersion)) return false;
         return pLower.includes(r.product.toLowerCase());
       });
