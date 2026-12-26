@@ -1829,12 +1829,6 @@ html[data-theme="light"] a { color: var(--text-01); }
           el.addEventListener('click', ()=> toggleFilter('version', v.portKey, el));
           vulnList.appendChild(el);
         });
-        const disc = document.createElement('div');
-        disc.className = 'small-muted';
-        disc.style.marginTop = '8px';
-        disc.style.fontStyle = 'italic';
-        disc.textContent = 'Heuristic exposure indicators — not a vulnerability scanner. Verify with a dedicated scanner.';
-        vulnList.appendChild(disc);
       } else {
         vulnSection.style.display = 'none';
       }

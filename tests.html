@@ -156,6 +156,7 @@
             fmtReport.includes('Nmap scan report for web2.example.test (192.0.2.11)') && fmtReport.includes('Apache httpd 2.4.41'));
 
           // 6. Test Risk severity badges rendered in #vulnList only (removed from Host Inventory headers)
+          assert('Heuristic disclaimer appears once', doc.getElementById('vulnSection').textContent.split('Heuristic exposure indicators').length === 2);
           const vulnBadges = doc.querySelectorAll('#vulnList .risk-badge');
           assert('Severity badges are rendered in Potentially Risky Ports list', vulnBadges.length > 0, `count=${vulnBadges.length}`);
           const hostBadges = doc.querySelectorAll('#ipAccordion .accordion-button .risk-badge');
