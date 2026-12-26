@@ -2167,7 +2167,10 @@ html[data-theme="light"] a { color: var(--text-01); }
     }
 
     function renderPortsChart(){
-      const items = Object.values(DATA.portNumbers || {}).sort((a,b) => (b.openHosts||[]).length - (a.openHosts||[]).length).slice(0,10);
+      const items = Object.values(DATA.portNumbers || {})
+        .filter(p => (p.openHosts||[]).length > 0)
+        .sort((a,b) => (b.openHosts||[]).length - (a.openHosts||[]).length)
+        .slice(0,10);
       renderBarChart({
         items,
         labelFn: p => String(p.port),

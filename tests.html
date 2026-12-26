@@ -310,6 +310,10 @@
             assert('Service bar selects exactly the hosts with that service open',
               api.getVisibleIps().join(',') === '192.0.2.1,192.0.2.3');
             serviceChart.options.onClick(null, [{index: labels.indexOf('http')}]);
+            doc.getElementById('chartTabPorts').click();
+            assert('Top 10 Open Ports chart excludes closed and filtered-only ports',
+              serviceChart.data.labels.join(',') === '80,8080,22' || (serviceChart.data.labels.includes('80') && serviceChart.data.labels.includes('22') && !serviceChart.data.labels.includes('25')),
+              serviceChart.data.labels.join(','));
           } finally {
             win.Chart = originalChart;
             api.parseNmapXml(mergedXml, 'merged.xml');
